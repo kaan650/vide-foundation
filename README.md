@@ -1,12 +1,12 @@
 # VideFoundation
 
-Roblox's Foundation design system for [Vide](https://github.com/centau/vide), ported from React Foundation 1.123.
+Roblox's Foundation design system for [Vide](https://github.com/centau/vide), ported from React Foundation 1.124.
 
 ## Install
 
 ```toml
 [dependencies]
-VideFoundation = "kaan650/vide-foundation@0.2.1"
+VideFoundation = "kaan650/vide-foundation@0.3.0"
 ```
 
 For roblox-ts, `npm install @rbxts/vide-foundation`. See [roblox-ts](#roblox-ts) below.
