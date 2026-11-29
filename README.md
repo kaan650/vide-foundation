@@ -9,6 +9,8 @@ Roblox's Foundation design system for [Vide](https://github.com/centau/vide), po
 VideFoundation = "kaan650/vide-foundation@0.2.1"
 ```
 
+For roblox-ts, `npm install @rbxts/vide-foundation`. See [roblox-ts](#roblox-ts) below.
+
 ## Usage
 
 ```luau
@@ -52,6 +54,35 @@ end, playerGui.ScreenGui)
 - Components that provide a context (`FoundationProvider`, `Popover.Root`, `List.Root`...) take `children` as a
   function.
 - Refs are callback props: `ref`, `textBoxRef`, `inputRef`.
+
+## roblox-ts
+
+The package runs on [@rbxts/vide](https://www.npmjs.com/package/@rbxts/vide); set up its JSX as its README says.
+
+```tsx
+import Vide, { mount, source } from "@rbxts/vide";
+import { Button, Enums, FoundationProvider, Text, View } from "@rbxts/vide-foundation";
+
+const playerGui = game.GetService("Players").LocalPlayer.WaitForChild("PlayerGui");
+const count = source(0);
+
+mount(
+	() => (
+		<FoundationProvider colorMode="Dark">
+			{() => (
+				<View tag="size-full bg-surface-100 padding-xlarge col gap-large">
+					<Text Text={() => `Clicked ${count()} times`} tag="auto-xy text-heading-large content-emphasis" LayoutOrder={1} />
+					<Button text="Click" variant={Enums.ButtonVariant.Emphasis} onActivated={() => count(count() + 1)} LayoutOrder={2} />
+				</View>
+			)}
+		</FoundationProvider>
+	),
+	playerGui.WaitForChild("ScreenGui"),
+);
+```
+
+The types are translated from the Luau source, so props, callbacks, hooks, design tokens and `Enums` are typed
+as they are in Luau.
 
 To see every component, run `wally install` and `rojo serve dev.project.json`, then open the VideFoundation
 storybook in [UI Labs](https://ui-labs.luau.page/).
