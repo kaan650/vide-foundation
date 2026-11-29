@@ -2,6 +2,12 @@ local BadgeVariant = require("../../Enums/BadgeVariant")
 type BadgeVariant = BadgeVariant.BadgeVariant
 local BadgeShape = require("../../Enums/BadgeShape")
 type BadgeShape = BadgeShape.BadgeShape
+local BadgeSize = require("../../Enums/BadgeSize")
+type BadgeSize = BadgeSize.BadgeSize
+local IconPosition = require("../../Enums/IconPosition")
+type IconPosition = IconPosition.IconPosition
+local IconSize = require("../../Enums/IconSize")
+type IconSize = IconSize.IconSize
 
 local Types = require("../Types")
 type ColorStyleValue = Types.ColorStyleValue
@@ -19,45 +25,81 @@ export type BadgeVariantProps = {
 	container: { tag: string, backgroundStyle: ColorStyleValue, stroke: Types.Stroke? },
 	text: { tag: string },
 	content: { style: ColorStyleValue },
+	icon: { style: ColorStyleValue, size: IconSize },
 }
+
+type Placement = IconPosition | "None"
 
 local function variantsFactory(tokens: Tokens)
 	local common: VariantProps = {
-		container = { tag = "row align-x-center align-y-center gap-xsmall" },
-		text = { tag = "auto-xy text-label-small text-align-x-left text-truncate-split" },
+		container = { tag = "row align-x-center align-y-center auto-xy" },
+		text = { tag = "auto-xy text-align-x-left text-truncate-split" },
 	}
 
-	local function variant(background: ColorToken, content: ColorToken): VariantProps
+	local function variant(background: ColorToken, content: ColorToken, icon: ColorToken): VariantProps
 		return {
 			container = { backgroundStyle = background },
 			content = { style = content },
+			icon = { style = icon },
 		}
 	end
 
-	local overMedia = variant(tokens.LightMode.Surface.Surface_100, tokens.LightMode.Content.Emphasis)
-	overMedia.container.stroke = {
-		Color = tokens.LightMode.Stroke.Default.Color3,
-		Transparency = tokens.LightMode.Stroke.Default.Transparency,
-	}
+	--* Foundation tints the system colors itself: the spec's tokens are not in Luau yet.
+	local function tint(system: ColorToken): ColorToken
+		return { Color3 = system.Color3, Transparency = 0.8 }
+	end
 
+	local function overMedia(): VariantProps
+		local props = variant(
+			tokens.LightMode.Surface.Surface_100,
+			tokens.LightMode.Content.Emphasis,
+			tokens.LightMode.Content.Emphasis
+		)
+		props.container.stroke = {
+			Color = tokens.LightMode.Stroke.Default.Color3,
+			Transparency = tokens.LightMode.Stroke.Default.Transparency,
+		}
+		return props
+	end
+
+	local system = tokens.Color.System
 	local variants: { [BadgeVariant]: VariantProps } = {
-		[BadgeVariant.Alert] = variant(tokens.Color.System.Alert, tokens.DarkMode.Content.Emphasis),
-		[BadgeVariant.Success] = variant(tokens.Color.System.Success, tokens.LightMode.Content.Emphasis),
-		[BadgeVariant.Warning] = variant(tokens.Color.System.Warning, tokens.LightMode.Content.Emphasis),
-		[BadgeVariant.Contrast] = variant(tokens.Color.System.Contrast, tokens.Inverse.Content.Emphasis),
+		[BadgeVariant.Alert] = variant(tint(system.Alert), tokens.Color.Content.Emphasis, system.Alert),
+		[BadgeVariant.Success] = variant(tint(system.Success), tokens.Color.Content.Emphasis, system.Success),
+		[BadgeVariant.Warning] = variant(tint(system.Warning), tokens.Color.Content.Emphasis, system.Warning),
+		[BadgeVariant.Contrast] = variant(
+			system.Contrast,
+			tokens.Inverse.Content.Emphasis,
+			tokens.Inverse.Content.Emphasis
+		),
 		[BadgeVariant.Standard] = variant(
 			tokens.Color.ActionStandard.Background,
+			tokens.Color.ActionStandard.Foreground,
 			tokens.Color.ActionStandard.Foreground
 		),
-		[BadgeVariant.Neutral] = variant(tokens.Color.Shift.Shift_300, tokens.Color.Content.Emphasis),
-		[BadgeVariant.OverMedia] = overMedia,
-		[BadgeVariant.OverMediaWhite] = overMedia,
-		[BadgeVariant.Emphasis] = variant(tokens.Color.System.Emphasis, tokens.DarkMode.Content.Emphasis),
+		[BadgeVariant.OverMedia] = overMedia(),
+		[BadgeVariant.OverMediaWhite] = overMedia(),
+		[BadgeVariant.Emphasis] = variant(
+			system.Emphasis,
+			tokens.DarkMode.Content.Emphasis,
+			tokens.DarkMode.Content.Emphasis
+		),
 	}
 
-	local iconOnly: { [boolean]: VariantProps } = {
-		[true] = { container = { tag = "size-600" } },
-		[false] = { container = { tag = "size-0-600 auto-x padding-x-small" } },
+	local small: VariantProps = {
+		container = { tag = "gap-xsmall size-0-600 padding-x-small" },
+		text = { tag = "text-caption-medium" },
+		icon = { size = IconSize.XSmall },
+	}
+	local sizes: { [BadgeSize]: VariantProps } = {
+		[BadgeSize.XSmall] = {
+			container = { tag = "gap-xxsmall size-0-400 padding-x-xsmall" },
+			text = { tag = "text-caption-small" },
+			icon = { size = IconSize.XSmall },
+		},
+		[BadgeSize.Small] = small,
+		-- DEPRECATED Medium looks like Small.
+		[BadgeSize.Medium] = small,
 	}
 
 	local shapes: { [BadgeShape]: VariantProps } = {
@@ -65,20 +107,35 @@ local function variantsFactory(tokens: Tokens)
 		[BadgeShape.Box] = { container = { tag = "radius-small" } },
 	}
 
+	local iconPlacement: { [Placement]: VariantProps } = {
+		[IconPosition.Left :: Placement] = { text = { tag = "padding-right-xsmall" } },
+		[IconPosition.Right] = { text = { tag = "padding-left-xsmall" } },
+		None = { text = { tag = "padding-x-xsmall" } },
+	}
+
 	return {
 		common = common,
 		variants = variants,
 		shapes = shapes,
-		iconOnly = iconOnly,
+		sizes = sizes,
+		iconPlacement = iconPlacement,
 	}
 end
 
-return function(tokens: Tokens, variant: BadgeVariant, shape: BadgeShape, isIconOnly: boolean): BadgeVariantProps
+return function(
+	tokens: Tokens,
+	variant: BadgeVariant,
+	shape: BadgeShape,
+	size: BadgeSize,
+	iconPlacement: IconPosition?
+): BadgeVariantProps
 	local props = VariantsContext.useVariants("Badge", variantsFactory, tokens)
+	local placement: Placement = iconPlacement or "None"
 	return composeStyleVariant(
-			props.common,
-			props.variants[variant],
-			props.shapes[shape],
-			props.iconOnly[isIconOnly]
-		) :: any
+		props.common,
+		props.variants[variant],
+		props.shapes[shape],
+		props.sizes[size],
+		props.iconPlacement[placement]
+	) :: any
 end

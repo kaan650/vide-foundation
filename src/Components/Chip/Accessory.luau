@@ -51,6 +51,8 @@ export type AccessoryProps = {
 	contentStyle: () -> ColorStyleValue,
 	chipBackgroundStyle: () -> ColorStyleValue,
 	isDisabled: boolean,
+	-- True when the chip shows only this accessory.
+	isIconOnly: () -> boolean,
 	testId: string,
 }
 
@@ -91,9 +93,8 @@ local function Accessory(props: AccessoryProps): () -> GuiObject
 	local tokens = useTokens()
 
 	local variants = Vide.derive(function()
-		local config = props.config()
-		local isCircular = config.type == "AvatarGroup" or config.isCircular == true
-		return useAccessoryVariants(tokens(), props.size(), props.isLeading, isCircular)
+		local isCircular = props.config().type == "AvatarGroup"
+		return useAccessoryVariants(tokens(), props.size(), props.isLeading, isCircular, props.isIconOnly())
 	end)
 
 	local buildKey = Vide.derive(function()

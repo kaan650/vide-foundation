@@ -126,6 +126,15 @@ local function Chip(chipProps: ChipProps): GuiObject | () -> GuiObject
 		return accessories().trailing
 	end
 
+	local function hasText(): boolean
+		local value = text()
+		return value ~= nil and value ~= ""
+	end
+
+	local isIconOnly = Vide.derive(function(): boolean
+		return not hasText() and (leading() == nil) ~= (trailing() == nil)
+	end)
+
 	local variantProps = Vide.derive(function()
 		return useChipVariants(
 			tokens(),
@@ -156,6 +165,7 @@ local function Chip(chipProps: ChipProps): GuiObject | () -> GuiObject
 						chipBackgroundStyle = chipBackgroundStyle,
 						contentStyle = contentStyle,
 						isDisabled = isDisabled,
+						isIconOnly = isIconOnly,
 						testId = `{testId}--{suffix}`,
 					})
 				)
@@ -164,10 +174,7 @@ local function Chip(chipProps: ChipProps): GuiObject | () -> GuiObject
 
 		return {
 			accessory("Leading", leading, true, "leading-accessory"),
-			Vide.show(function()
-				local value = text()
-				return value ~= nil and value ~= ""
-			end, function()
+			Vide.show(hasText, function()
 				return named(
 					"Text",
 					Text({

@@ -1,8 +1,5 @@
 local Vide = require("../../Packages/Vide")
 
-local AccessoryType = require("../../Enums/AccessoryType")
-local AvatarIcon = require("../AvatarIcon")
-local Icon = require("../Icon")
 local MetadataSize = require("../../Enums/MetadataSize")
 local Text = require("../Text")
 local Types = require("../Types")
@@ -10,11 +7,13 @@ local Value = require("../../Utility/Value")
 local View = require("../View")
 local getMultiLineTextHeight = require("../../Utility/getMultiLineTextHeight")
 local named = require("../../Utility/named")
-local useMetadataVariants = require("./useMetadataVariants")
 local useTextSizeOffset = require("../../Providers/Style/useTextSizeOffset")
 local useTokens = require("../../Providers/Style/useTokens")
 local withCommonProps = require("../../Utility/withCommonProps")
 local withDefaults = require("../../Utility/withDefaults")
+
+local MetadataAccessoryElement = require("./MetadataAccessory")
+local useMetadataVariants = require("./useMetadataVariants")
 
 type MetadataVariantProps = useMetadataVariants.MetadataVariantProps
 type IconAccessoryConfig = Types.IconAccessoryConfig
@@ -59,22 +58,6 @@ local defaultProps = {
 	testId = "--foundation-metadata",
 }
 
-type AccessoryKind = "Avatar" | "Icon"
-
-local function toAccessory(config: (string | MetadataAccessory)?): MetadataAccessory?
-	if config == nil then
-		return nil
-	end
-	return if type(config) == "string" then { iconName = config } :: MetadataAccessory else config
-end
-
-local function kindOf(accessory: MetadataAccessory?): AccessoryKind?
-	if accessory == nil then
-		return nil
-	end
-	return if accessory.type == AccessoryType.Avatar then "Avatar" else "Icon"
-end
-
 local function isSingle(text: MetadataItem | { MetadataItem }): boolean
 	return type(text) == "string" or (text :: MetadataItemConfig).text ~= nil
 end
@@ -86,83 +69,6 @@ local function toItems(text: MetadataItem | { MetadataItem }): { MetadataItemCon
 		table.insert(items, if type(entry) == "string" then { text = entry } else entry :: MetadataItemConfig)
 	end
 	return items
-end
-
---- An icon or avatar beside a metadata item, named `name`. Returns a source rebuilt when the accessory changes kind.
-local function Accessory(
-	name: string,
-	read: () -> (string | MetadataAccessory)?,
-	variantProps: () -> MetadataVariantProps,
-	layoutOrder: number,
-	testId: string
-): () -> any
-	local accessory = Vide.derive(function()
-		return toAccessory(read())
-	end)
-
-	--! Bindings can read a new accessory once before the switch removes their branch, so each branch keeps the
-	--! last accessory of its own kind.
-	local function latest(kind: AccessoryKind): () -> any
-		local last: any = Vide.untrack(accessory)
-		return function()
-			local current = accessory()
-			if kindOf(current) == kind then
-				last = current
-			end
-			return last
-		end
-	end
-
-	return Vide.switch(function(): AccessoryKind?
-		return kindOf(accessory())
-	end)({
-		Avatar = function()
-			local config = latest("Avatar")
-			return named(
-				name,
-				View({
-					tag = function()
-						return variantProps().accessory.avatarTag
-					end,
-					LayoutOrder = layoutOrder,
-					children = named(
-						"Avatar",
-						AvatarIcon({
-							userId = function(): number
-								return (config() :: AvatarAccessoryConfig).userId
-							end,
-							size = function()
-								return variantProps().accessory.avatarSize
-							end,
-							testId = testId,
-						})
-					),
-				})
-			)
-		end,
-		Icon = function()
-			local config = latest("Icon")
-			return named(
-				name,
-				Icon({
-					name = function(): string
-						return (config() :: IconAccessoryConfig).iconName
-					end,
-					variant = function()
-						return (config() :: IconAccessoryConfig).iconVariant :: any
-					end,
-					size = function()
-						return variantProps().accessory.iconSize
-					end,
-					style = function()
-						return variantProps().accessory.style
-					end,
-					LayoutOrder = layoutOrder,
-					testId = testId,
-				})
-			)
-		end,
-	})
 end
 
 --- A short line of non-interactive context: one item, or a list of items joined by `·`, with optional icons or
@@ -180,6 +86,9 @@ local function Metadata(metadataProps: MetadataProps): GuiObject
 	local variantProps = Vide.derive(function(): MetadataVariantProps
 		return useMetadataVariants(tokens(), Value.read(props.size), not hasSeparator())
 	end)
+	local function accessoryVariant()
+		return variantProps().accessory
+	end
 
 	local items = Vide.derive(function()
 		return toItems(Value.read(props.text))
@@ -224,13 +133,29 @@ local function Metadata(metadataProps: MetadataProps): GuiObject
 			)
 		end)
 
-		local leading = Accessory("Leading", function()
-			return item().leading
-		end, variantProps, 1, `{testId}--item-{index}--leading`)
+		local leading = named(
+			"Leading",
+			MetadataAccessoryElement({
+				config = function()
+					return item().leading
+				end,
+				variant = accessoryVariant,
+				LayoutOrder = 1,
+				testId = `{testId}--item-{index}--leading`,
+			})
+		)
 
-		local itemTrailing = Accessory("Trailing", function()
-			return if index == itemCount() then trailing() else nil
-		end, variantProps, 4, `{testId}--trailing`)
+		local itemTrailing = named(
+			"Trailing",
+			MetadataAccessoryElement({
+				config = function()
+					return if index == itemCount() then trailing() else nil
+				end,
+				variant = accessoryVariant,
+				LayoutOrder = 4,
+				testId = `{testId}--trailing`,
+			})
+		)
 
 		local text = named(
 			"Text",

@@ -13,6 +13,7 @@ local getIconScale = require("../../Utility/getIconScale")
 local iconMigrationUtils = require("../../Utility/iconMigrationUtils")
 local useBadgeVariants = require("./useBadgeVariants")
 local useIconSize = require("../../Utility/useIconSize")
+local useScaledValue = require("../../Utility/useScaledValue")
 local useTokens = require("../../Providers/Style/useTokens")
 local withCommonProps = require("../../Utility/withCommonProps")
 local withDefaults = require("../../Utility/withDefaults")
@@ -24,11 +25,14 @@ type BadgeShape = BadgeShape.BadgeShape
 local BadgeSize = require("../../Enums/BadgeSize")
 type BadgeSize = BadgeSize.BadgeSize
 local IconSize = require("../../Enums/IconSize")
+type IconSize = IconSize.IconSize
 local IconPosition = require("../../Enums/IconPosition")
 type IconPosition = IconPosition.IconPosition
 
 type ColorStyleValue = Types.ColorStyleValue
 type Value<T> = Types.Value<T>
+
+local MAX_CONTENT_WIDTH = 200
 
 export type BadgeIcon = {
 	name: string,
@@ -37,13 +41,17 @@ export type BadgeIcon = {
 }
 
 export type BadgeProps = {
+	-- Label shown inside the badge. Omit for an icon-only badge.
 	text: Value<string?>?,
-	-- An icon name shows on the left; a table also sets the position and variant.
+	-- BuilderIcons name (shown on the left) or icon config rendered with the label.
 	icon: Value<(string | BadgeIcon)?>?,
+	-- Color treatment of the badge. Defaults to `BadgeVariant.Contrast`.
 	variant: Value<BadgeVariant>?,
+	-- Outline shape of the badge. Defaults to `BadgeShape.Pill`.
 	shape: Value<BadgeShape>?,
+	-- Size of the badge. Defaults to `BadgeSize.Small`.
 	size: Value<BadgeSize>?,
-	-- DEPRECATED
+	-- **DEPRECATED**: Badges are not interactive. Still accepted but ignored.
 	isDisabled: Value<boolean>?,
 } & Types.CommonProps
 
@@ -57,7 +65,8 @@ local defaultProps = {
 -- DEPRECATED Primary, Secondary and Neutral are scheduled for removal in Foundation 2.0.
 local deprecatedVariantsMapping: { [BadgeVariant]: BadgeVariant } = {
 	[BadgeVariant.Primary] = BadgeVariant.Contrast,
-	[BadgeVariant.Secondary] = BadgeVariant.Neutral,
+	[BadgeVariant.Secondary] = BadgeVariant.Standard,
+	[BadgeVariant.Neutral] = BadgeVariant.Standard,
 }
 
 type IconKind = "glyph" | "image"
@@ -73,7 +82,7 @@ type IconState = {
 
 local NO_ICON: IconState = { name = "", layoutOrder = 1, scale = 1 }
 
-local function getIconState(icon: BadgeIcon?): IconState
+local function getIconState(icon: BadgeIcon?, iconSize: IconSize): IconState
 	if not icon then
 		return NO_ICON
 	end
@@ -83,12 +92,14 @@ local function getIconState(icon: BadgeIcon?): IconState
 		return {
 			kind = "glyph",
 			name = normalized.name,
-			variant = if iconMigrationUtils.isMigrated(icon.name) then normalized.variant else icon.variant,
+			variant = if iconMigrationUtils.isMigrated(icon.name)
+				then normalized.variant
+				else icon.variant or BuilderIcons.IconVariant.Filled,
 			layoutOrder = layoutOrder,
 			scale = 1,
 		}
 	end
-	local intrinsicSize, scale = getIconScale(icon.name, IconSize.XSmall)
+	local intrinsicSize, scale = getIconScale(icon.name, iconSize)
 	return {
 		kind = if intrinsicSize then "image" else nil,
 		name = icon.name,
@@ -102,11 +113,11 @@ end
 local function Badge(badgeProps: BadgeProps): GuiObject
 	local props = withDefaults(badgeProps, defaultProps)
 	local tokens = useTokens()
-	local iconDimensions = useIconSize(IconSize.XSmall, true)
+	local maxWidth = useScaledValue(MAX_CONTENT_WIDTH)
 
-	local iconState = Vide.derive(function(): IconState
-		local icon = Value.read(props.icon)
-		return getIconState(if typeof(icon) == "string" then { name = icon, position = IconPosition.Left } else icon)
+	local icon = Vide.derive(function(): BadgeIcon?
+		local value: (string | BadgeIcon)? = Value.read(props.icon)
+		return if typeof(value) == "string" then { name = value, position = IconPosition.Left } else value
 	end)
 
 	local hasText = Vide.derive(function()
@@ -116,16 +127,27 @@ local function Badge(badgeProps: BadgeProps): GuiObject
 
 	local variantProps = Vide.derive(function()
 		local variant: BadgeVariant = Value.read(props.variant)
+		local current = icon()
 		return useBadgeVariants(
 			tokens(),
 			deprecatedVariantsMapping[variant] or variant,
 			Value.read(props.shape),
-			not hasText()
+			Value.read(props.size),
+			if current then current.position else nil
 		)
 	end)
 
-	local function contentStyle(): ColorStyleValue
-		return variantProps().content.style
+	local function iconSize(): IconSize
+		return variantProps().icon.size
+	end
+	local iconDimensions = useIconSize(iconSize, true)
+
+	local iconState = Vide.derive(function(): IconState
+		return getIconState(icon(), iconSize())
+	end)
+
+	local function iconStyle(): ColorStyleValue
+		return variantProps().icon.style
 	end
 
 	--! Effects can run once with a new icon before the switch removes this branch, so it keeps its own kind's state.
@@ -140,7 +162,7 @@ local function Badge(badgeProps: BadgeProps): GuiObject
 		end
 	end
 
-	local icon = Vide.switch(function()
+	local iconElement = Vide.switch(function()
 		return iconState().kind
 	end)({
 		glyph = function()
@@ -152,8 +174,8 @@ local function Badge(badgeProps: BadgeProps): GuiObject
 				variant = function(): IconVariant
 					return state().variant :: IconVariant
 				end,
-				size = IconSize.XSmall,
-				style = contentStyle,
+				size = iconSize,
+				style = iconStyle,
 				LayoutOrder = function()
 					return state().layoutOrder
 				end,
@@ -172,7 +194,7 @@ local function Badge(badgeProps: BadgeProps): GuiObject
 					local size = state().intrinsicSize or Vector2.zero
 					return UDim2.fromOffset(size.X, size.Y)
 				end,
-				imageStyle = contentStyle,
+				imageStyle = iconStyle,
 				scale = function()
 					return state().scale
 				end,
@@ -195,13 +217,20 @@ local function Badge(badgeProps: BadgeProps): GuiObject
 			Text = function()
 				return Value.read(props.text) or ""
 			end,
-			textStyle = contentStyle,
+			textStyle = function(): ColorStyleValue
+				return variantProps().content.style
+			end,
 			RichText = true,
 			LayoutOrder = 2,
 			tag = function()
 				return variantProps().text.tag
 			end,
 			testId = `{props.testId}--text`,
+			sizeConstraint = {
+				MaxSize = function()
+					return Vector2.new(maxWidth(), math.huge)
+				end,
+			},
 		})
 		label.Name = "Text"
 		return label
@@ -217,7 +246,7 @@ local function Badge(badgeProps: BadgeProps): GuiObject
 		tag = function()
 			return variantProps().container.tag
 		end,
-		children = { icon, text },
+		children = { iconElement, text },
 	}) :: any)
 end
 

@@ -1,14 +1,16 @@
 local Vide = require("../../Packages/Vide")
 
 local Services = require("../../Utility/Wrappers/Services")
+local Types = require("../Types")
+local Value = require("../../Utility/Value")
 
-local SliderStepDirection = require("./SliderStepDirection")
+local SliderStepDirection = require("../Slider/SliderStepDirection")
 type SliderStepDirection = SliderStepDirection.SliderStepDirection
-local SliderStepSize = require("./SliderStepSize")
-type SliderStepSize = SliderStepSize.SliderStepSize
 
-local calculateAdjacentStepValue = require("./calculateAdjacentStepValue")
-local constants = require("./constants")
+local calculateAdjacentStepValue = require("../Slider/calculateAdjacentStepValue")
+local constants = require("../Slider/constants")
+
+type Value<T> = Types.Value<T>
 
 local REVERSAL_SETTLE_REPORTS = 3
 --* Held input repeats after about the OS typematic delay; continuous sliders then accelerate through cadence tiers,
@@ -20,15 +22,13 @@ local FAST_REPEAT_INTERVAL = 0.03
 local MEDIUM_REPEAT_START = 5
 local FAST_REPEAT_START = 15
 
---* Page Up/Down are left out: the engine claims them to scroll an ancestor ScrollingFrame while the slider is
---* selected, and that core keybind cannot be sunk.
-local function getStepForKeyCode(keyCode: Enum.KeyCode, isVertical: boolean): { sign: number, size: SliderStepSize }?
+local function getStepSignForKeyCode(keyCode: Enum.KeyCode, isVertical: boolean): number?
 	local increment = if isVertical then constants.stepIncrement.vertical else constants.stepIncrement.horizontal
 	local decrement = if isVertical then constants.stepDecrement.vertical else constants.stepDecrement.horizontal
 	if table.find(increment, keyCode) then
-		return { sign = 1, size = SliderStepSize.Step }
+		return 1
 	elseif table.find(decrement, keyCode) then
-		return { sign = -1, size = SliderStepSize.Step }
+		return -1
 	end
 	return nil
 end
@@ -50,40 +50,42 @@ end
 
 export type Handlers = {
 	getValue: () -> number,
-	getStep: () -> number?,
-	getRange: () -> NumberRange,
 	onStep: (newValue: number) -> (),
-	onExit: (() -> ())?,
+	onExit: () -> (),
 }
 
---- Steps the slider along its axis with the arrow keys, the D-pad and the thumbstick while `isActive` is true,
---- repeating while the input is held; Backspace or B calls `onExit`. Call it while the component is being created.
-local function useSliderDirectionalInput(isActive: () -> boolean, isVertical: () -> boolean, handlers: Handlers)
+--- Steps a value along the slider's axis with the arrow keys, the D-pad and the thumbstick while `isActive` is true,
+--- repeating while the input is held; Backspace or B calls `onExit`. `step` and `range` are read at each step. Call it
+--- while the component is being created.
+local function useSliderDirectionalInput(
+	isActive: Value<boolean>,
+	step: Value<number?>,
+	range: Value<NumberRange>,
+	isVertical: Value<boolean>,
+	handlers: Handlers
+)
+	local function currentStep(): number?
+		return Value.read(step)
+	end
+
 	Vide.effect(function()
-		if not isActive() then
+		if not Value.read(isActive) then
 			return
 		end
-		local vertical = isVertical()
+		local vertical: boolean = Value.read(isVertical)
 
 		local currentInput: InputObject? = nil
 		local currentSign = 0
-		local currentSize: SliderStepSize = SliderStepSize.Step
 		local repeatThread: thread? = nil
 		local thumbstickSign = 0
 		local reversalReports = 0
 
-		local function performStep(sign: number, size: SliderStepSize)
+		local function performStep(sign: number)
 			local direction: SliderStepDirection = if sign > 0
 				then SliderStepDirection.Increment
 				else SliderStepDirection.Decrement
 			handlers.onStep(
-				calculateAdjacentStepValue(
-					handlers.getValue(),
-					direction,
-					handlers.getRange(),
-					handlers.getStep(),
-					size
-				)
+				calculateAdjacentStepValue(handlers.getValue(), direction, Value.read(range), currentStep())
 			)
 		end
 
@@ -99,25 +101,24 @@ local function useSliderDirectionalInput(isActive: () -> boolean, isVertical: ()
 			end
 		end
 
-		local function startStepping(input: InputObject, sign: number, size: SliderStepSize)
-			if input == currentInput and sign == currentSign and size == currentSize then
+		local function startStepping(input: InputObject, sign: number)
+			if input == currentInput and sign == currentSign then
 				return
 			end
 
 			stopStepping(nil)
 			currentInput = input
 			currentSign = sign
-			currentSize = size
 
-			performStep(sign, size)
+			performStep(sign)
 
 			repeatThread = task.spawn(function()
 				task.wait(INITIAL_REPEAT_DELAY)
 				local repeatCount = 0
-				while currentInput == input and currentSign == sign and currentSize == size do
-					performStep(sign, size)
+				while currentInput == input and currentSign == sign do
+					performStep(sign)
 					repeatCount += 1
-					task.wait(getRepeatInterval(repeatCount, handlers.getStep()))
+					task.wait(getRepeatInterval(repeatCount, currentStep()))
 				end
 			end)
 		end
@@ -125,15 +126,13 @@ local function useSliderDirectionalInput(isActive: () -> boolean, isVertical: ()
 		--* Keys and the D-pad arrive through InputBegan; the thumbstick only through InputChanged.
 		local function evaluateInput(input: InputObject)
 			if isExitKey(input.KeyCode) then
-				if handlers.onExit then
-					handlers.onExit()
-				end
+				handlers.onExit()
 				return
 			end
 
-			local stepConfig = getStepForKeyCode(input.KeyCode, vertical)
-			if stepConfig then
-				startStepping(input, stepConfig.sign, stepConfig.size)
+			local stepSign = getStepSignForKeyCode(input.KeyCode, vertical)
+			if stepSign then
+				startStepping(input, stepSign)
 				return
 			end
 
@@ -147,7 +146,7 @@ local function useSliderDirectionalInput(isActive: () -> boolean, isVertical: ()
 						stopStepping(input)
 					else
 						thumbstickSign = sign
-						startStepping(input, sign, SliderStepSize.Step)
+						startStepping(input, sign)
 					end
 				else
 					thumbstickSign = 0

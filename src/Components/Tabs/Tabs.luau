@@ -19,6 +19,7 @@ type FillBehavior = FillBehavior.FillBehavior
 type ItemId = Types.ItemId
 type Value<T> = Types.Value<T>
 export type TabItem = TabItem.TabItem
+export type TabsAccessory = TabItem.TabsAccessory
 
 export type TabsProps = {
 	-- Default active tab id for uncontrolled component. Active tab is tracked inside the component. Read once, when

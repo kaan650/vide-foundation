@@ -57,14 +57,34 @@ local function variantsFactory(tokens: Tokens)
 		},
 	}
 
+	local iconOnlySpacing: { [Style]: { [ChipSize]: UDim } } = {
+		["Default"] = {
+			[ChipSize.Small :: ChipSize] = UDim.new(0, tokens.Size.Size_150),
+			[ChipSize.Medium] = UDim.new(0, tokens.Size.Size_200),
+			[ChipSize.Large] = UDim.new(0, tokens.Size.Size_250),
+		},
+		["Circular"] = {
+			[ChipSize.Small :: ChipSize] = UDim.new(0, tokens.Padding.XSmall),
+			[ChipSize.Medium] = UDim.new(0, tokens.Size.Size_150),
+			[ChipSize.Large] = UDim.new(0, tokens.Padding.Small),
+		},
+	}
+
 	return {
 		textSpacing = textSpacing,
 		accessorySpacing = accessorySpacing,
 		accessorySize = accessorySize,
+		iconOnlySpacing = iconOnlySpacing,
 	}
 end
 
-return function(tokens: Tokens, size: ChipSize, isLeading: boolean, isCircular: boolean): AccessoryVariantProps
+return function(
+	tokens: Tokens,
+	size: ChipSize,
+	isLeading: boolean,
+	isCircular: boolean,
+	isIconOnly: boolean
+): AccessoryVariantProps
 	local props = VariantsContext.useVariants("ChipAccessory", variantsFactory, tokens)
 
 	local style: Style = if isCircular then "Circular" else "Default"
@@ -73,8 +93,12 @@ return function(tokens: Tokens, size: ChipSize, isLeading: boolean, isCircular: 
 	return (composeStyleVariant :: any)({
 		accessory = {
 			Size = props.accessorySize[style][size],
-			padding = if isLeading
+			padding = if isIconOnly
 				then {
+					left = props.iconOnlySpacing[style][size],
+					right = props.iconOnlySpacing[style][size],
+				}
+				elseif isLeading then {
 					left = props.accessorySpacing[style][size],
 					right = props.textSpacing[position][size],
 				}

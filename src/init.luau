@@ -158,6 +158,8 @@ local StatusIndicatorSize = require("@self/Enums/StatusIndicatorSize")
 export type StatusIndicatorSize = StatusIndicatorSize.StatusIndicatorSize
 local StatusIndicatorVariant = require("@self/Enums/StatusIndicatorVariant")
 export type StatusIndicatorVariant = StatusIndicatorVariant.StatusIndicatorVariant
+local SwipeBehavior = require("@self/Enums/SwipeBehavior")
+export type SwipeBehavior = SwipeBehavior.SwipeBehavior
 local Theme = require("@self/Enums/Theme")
 export type Theme = Theme.Theme
 local ThemeName = require("@self/Enums/ThemeName")
@@ -236,6 +238,9 @@ export type MetadataItem = Metadata.MetadataItem
 
 local NavigationBar = require("@self/Components/NavigationBar")
 export type NavigationBarProps = NavigationBar.NavigationBarProps
+
+local NavigationDrawer = require("@self/Components/NavigationDrawer")
+export type NavigationDrawerProps = NavigationDrawer.NavigationDrawerProps
 export type NavigationBarItem = NavigationBar.NavigationBarItem
 
 local Shortcut = require("@self/Components/Shortcut")
@@ -345,6 +350,9 @@ export type EmptyProps = Empty.EmptyProps
 local FeedbackAlert = require("@self/Components/FeedbackAlert")
 export type FeedbackAlertProps = FeedbackAlert.FeedbackAlertProps
 
+local FloatingBanner = require("@self/Components/FloatingBanner")
+export type FloatingBannerProps = FloatingBanner.FloatingBannerProps
+
 local Grid = require("@self/Components/Grid")
 export type GridProps = Grid.GridProps
 export type GridCellProps = Grid.GridCellProps
@@ -372,6 +380,9 @@ export type InputChipProps = InputChip.InputChipProps
 
 local InputLabel = require("@self/Components/InputLabel")
 export type InputLabelProps = InputLabel.InputLabelProps
+
+local InputSlider = require("@self/Components/InputSlider")
+export type InputSliderProps = InputSlider.InputSliderProps
 
 local KeyLabel = require("@self/Components/KeyLabel")
 export type KeyLabelProps = KeyLabel.KeyLabelProps
@@ -461,9 +472,17 @@ export type SystemBannerProps = SystemBanner.SystemBannerProps
 local Tabs = require("@self/Components/Tabs")
 export type TabsProps = Tabs.TabsProps
 export type TabItem = Tabs.TabItem
+export type TabsAccessory = Tabs.TabsAccessory
 
 local Text = require("@self/Components/Text")
 export type TextProps = Text.TextProps
+
+local TileIcon = require("@self/Components/TileIcon")
+export type TileIconProps = TileIcon.TileIconProps
+export type TileIconIndicator = TileIcon.TileIconIndicator
+
+local TilePlayer = require("@self/Components/TilePlayer")
+export type TilePlayerProps = TilePlayer.TilePlayerProps
 
 local FoundationProvider = require("@self/Providers/Foundation/FoundationProvider")
 export type FoundationProviderProps = FoundationProvider.FoundationProviderProps
@@ -496,6 +515,7 @@ return {
 	EducationalTooltip = EducationalTooltip,
 	Empty = Empty,
 	FeedbackAlert = FeedbackAlert,
+	FloatingBanner = FloatingBanner,
 	Grid = Grid,
 	HeaderBar = HeaderBar,
 	Icon = Icon,
@@ -503,6 +523,7 @@ return {
 	Image = Image,
 	InputChip = InputChip,
 	InputLabel = InputLabel,
+	InputSlider = InputSlider,
 	-- **DEPRECATED**: KeyLabel is deprecated. Use Shortcut instead.
 	KeyLabel = KeyLabel,
 	Link = Link,
@@ -513,6 +534,7 @@ return {
 	Menu = Menu,
 	Metadata = Metadata,
 	NavigationBar = NavigationBar,
+	NavigationDrawer = NavigationDrawer,
 	NumberInput = NumberInput,
 	OptionSelectorGroup = OptionSelectorGroup,
 	Pagination = Pagination,
@@ -536,6 +558,8 @@ return {
 	Text = Text,
 	TextArea = TextArea,
 	TextInput = TextInput,
+	TileIcon = TileIcon,
+	TilePlayer = TilePlayer,
 	Toast = Toast,
 	Toggle = Toggle,
 	ToggleGroup = ToggleGroup,
@@ -552,6 +576,7 @@ return {
 	Hooks = {
 		useDialogNavigation = require("@self/Components/Dialog/useDialogNavigation"),
 		useSheetNavigation = require("@self/Components/Sheet/useSheetNavigation"),
+		useHeaderBarHeight = require("@self/Components/HeaderBar/useHeaderBarHeight"),
 		useMeasurableRef = require("@self/Components/Popover/useMeasurableRef"),
 		usePointerPosition = require("@self/Utility/usePointerPosition"),
 		useBreakpoint = require("@self/Providers/Responsive/Hooks/useBreakpoint"),
@@ -652,6 +677,7 @@ return {
 		StatusIndicatorShape = StatusIndicatorShape,
 		StatusIndicatorSize = StatusIndicatorSize,
 		StatusIndicatorVariant = StatusIndicatorVariant,
+		SwipeBehavior = SwipeBehavior,
 		-- **DEPRECATED**: Theme is deprecated. Use ColorMode instead.
 		Theme = Theme,
 		TextOverflow = TextOverflow,

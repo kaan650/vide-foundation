@@ -43,12 +43,10 @@ local PLACEMENT_EXAMPLE_ICON = Icons.DiamondSimplified
 local ON_MEDIA_PANEL_SIZE = UDim2.fromOffset(120, 56)
 local ON_MEDIA_EXAMPLE_ICON = Icons.DiamondSimplified
 
---* Foundation drops Neutral here behind FoundationBadgeBetaUpdate, which is off live.
 local ON_MEDIA_SEMI_TRANSPARENT_VARIANTS: { BadgeVariant } = {
 	BadgeVariant.Alert,
 	BadgeVariant.Success,
 	BadgeVariant.Warning,
-	BadgeVariant.Neutral,
 }
 
 local ON_MEDIA_SOLID_VARIANTS: { BadgeVariant } = {

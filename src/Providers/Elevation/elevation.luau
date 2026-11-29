@@ -13,9 +13,9 @@ local ELEVATION_LAYERS: { [ElevationLayer]: ElevationLayerSpec } = {
 	[ElevationLayer.Drawer] = { start = 100, finish = 199, step = 10 },
 	[ElevationLayer.Sheet] = { start = 200, finish = 299, step = 10 },
 	[ElevationLayer.Dialog] = { start = 300, finish = 399, step = 10 },
-	-- TODO: update this when we have a Notification component in Foundation v2
-	-- https://roblox.atlassian.net/browse/UIBLOX-3451
 	[ElevationLayer.Notification] = { start = 400, finish = 499, step = 1 },
+	--* FoundationFloatingElevationLayer is off: Floating sits above Notification until it moves below Drawer.
+	[ElevationLayer.Floating] = { start = 500, finish = 599, step = 10 },
 }
 
 local function getRelativeIndex(token: Token): number

@@ -20,6 +20,7 @@ type Tokens = Tokens.Tokens
 local VariantsContext = require("../../Providers/Style/VariantsContext")
 
 local Constants = require("../../Constants")
+local getStatusIndicatorSize = require("./getStatusIndicatorSize")
 
 export type StatusIndicatorVariantProps = {
 	container: { tag: string, backgroundStyle: ColorStyleValue?, size: UDim2? },
@@ -103,25 +104,29 @@ local function variantsFactory(tokens: Tokens)
 		},
 	}
 
-	local function sizeVariant(size: number): VariantProps
+	local function squareSize(size: StatusIndicatorSize, isNumeric: boolean, ratio: number?): UDim2
+		local diameter = getStatusIndicatorSize(tokens, size, isNumeric) * (ratio or 1)
+		return UDim2.fromOffset(diameter, diameter)
+	end
+	local function sizeVariant(size: StatusIndicatorSize): VariantProps
 		return {
-			container = { size = UDim2.fromOffset(size, size) },
-			ring = { size = UDim2.fromOffset(size / 2, size / 2) },
+			container = { size = squareSize(size, false) },
+			ring = { size = squareSize(size, false, 0.5) },
 		}
 	end
 	local sizes: { [StatusIndicatorSize]: VariantProps } = {
-		[StatusIndicatorSize.XSmall] = sizeVariant(tokens.Size.Size_150),
-		[StatusIndicatorSize.Small] = sizeVariant(tokens.Size.Size_200),
-		[StatusIndicatorSize.Medium] = sizeVariant(tokens.Size.Size_250),
-		[StatusIndicatorSize.Large] = sizeVariant(tokens.Size.Size_500),
-		[StatusIndicatorSize.Pictogram] = sizeVariant(tokens.Size.Size_500),
+		[StatusIndicatorSize.XSmall] = sizeVariant(StatusIndicatorSize.XSmall),
+		[StatusIndicatorSize.Small] = sizeVariant(StatusIndicatorSize.Small),
+		[StatusIndicatorSize.Medium] = sizeVariant(StatusIndicatorSize.Medium),
+		[StatusIndicatorSize.Large] = sizeVariant(StatusIndicatorSize.Large),
+		[StatusIndicatorSize.Pictogram] = sizeVariant(StatusIndicatorSize.Pictogram),
 	}
 
 	local numericDefault: VariantProps = {
-		container = { size = UDim2.fromOffset(tokens.Size.Size_400, tokens.Size.Size_400) },
+		container = { size = squareSize(StatusIndicatorSize.Small, true) },
 	}
 	local numericLarge: VariantProps = {
-		container = { size = UDim2.fromOffset(tokens.Size.Size_500, tokens.Size.Size_500) },
+		container = { size = squareSize(StatusIndicatorSize.Large, true) },
 		content = { typography = tokens.Typography.LabelMedium },
 	}
 	local numericSizes: { [StatusIndicatorSize]: VariantProps } = {

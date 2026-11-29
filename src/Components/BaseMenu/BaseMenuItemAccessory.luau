@@ -4,11 +4,13 @@ local Avatar = require("../Avatar")
 local Badge = require("../Badge")
 local ColorNamespace = require("../../Enums/ColorNamespace")
 local Icon = require("../Icon")
+local Image = require("../Image")
 local InputSize = require("../../Enums/InputSize")
 local PresentationContext = require("../../Providers/Style/PresentationContext")
 local Text = require("../Text")
 local Types = require("../Types")
 local View = require("../View")
+local iconMigrationUtils = require("../../Utility/iconMigrationUtils")
 local useTokens = require("../../Providers/Style/useTokens")
 
 type InputSize = InputSize.InputSize
@@ -33,8 +35,9 @@ local ICON_PRESENTATION: PresentationContext.PresentationContextValue = {
 }
 local HINT_TAG = "row align-y-center auto-xy padding-x-xsmall radius-small bg-shift-200"
 local HINT_TEXT_TAG = "auto-xy text-caption-medium content-muted"
+local MEDIA_TAG = "size-full-full radius-xsmall"
 
-type Kind = "Avatar" | "Hint" | "Badge" | "Icon"
+type Kind = "Avatar" | "Hint" | "Badge" | "Icon" | "Media"
 
 export type AccessoryProps = {
 	LayoutOrder: number,
@@ -47,15 +50,17 @@ export type AccessoryProps = {
 
 local function kindOf(accessory: Accessory): Kind
 	local accessoryType = (accessory :: any).type
-	return if accessoryType == "Avatar"
-			or accessoryType == "Hint"
-			or accessoryType == "Badge"
-		then accessoryType
-		else "Icon"
+	if accessoryType == "Avatar" or accessoryType == "Hint" or accessoryType == "Badge" then
+		return accessoryType
+	end
+	--* An icon name that is not a BuilderIcons glyph is an image, cropped to fill the slot.
+	return if iconMigrationUtils.isBuilderOrMigratedIcon((accessory :: IconAccessoryConfig).iconName)
+		then "Icon"
+		else "Media"
 end
 
---- A menu item's leading or trailing slot: an icon, an avatar, a hint or a badge. Returns a source of the instance,
---- rebuilt when the accessory changes kind.
+--- A menu item's leading or trailing slot: an icon, an image, an avatar, a hint or a badge. Returns a source of the
+--- instance, rebuilt when the accessory changes kind.
 local function BaseMenuItemAccessory(props: AccessoryProps): () -> any
 	local tokens = useTokens()
 	local lastAccessory: Accessory = assert(Vide.untrack(props.accessory), "BaseMenuItemAccessory needs an accessory")
@@ -141,14 +146,35 @@ local function BaseMenuItemAccessory(props: AccessoryProps): () -> any
 				testId = props.testId,
 			})
 		end,
-		Icon = function()
-			local accessory = latest("Icon")
-			local icon = Icon({
-				name = function(): string
+		Media = function()
+			local accessory = latest("Media")
+			local media = Image({
+				Image = function(): string
 					return accessory().iconName
 				end,
+				ScaleType = Enum.ScaleType.Crop,
+				tag = MEDIA_TAG,
+				testId = `{props.testId}--media`,
+			})
+			media.Name = "Media"
+			return View({
+				LayoutOrder = props.LayoutOrder,
+				tag = slotTag,
+				testId = props.testId,
+				children = media,
+			})
+		end,
+		Icon = function()
+			local accessory = latest("Icon")
+			local function normalized(): iconMigrationUtils.NormalizedIconName
+				return iconMigrationUtils.normalizeIconName(accessory().iconName)
+			end
+			local icon = Icon({
+				name = function(): string
+					return normalized().name
+				end,
 				variant = function()
-					return accessory().iconVariant
+					return normalized().variant or accessory().iconVariant
 				end,
 				style = function()
 					return props.iconVariant().style

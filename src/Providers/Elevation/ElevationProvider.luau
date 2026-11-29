@@ -21,6 +21,7 @@ local function createManager(): Manager
 		[ElevationLayer.Sheet] = 0,
 		[ElevationLayer.Dialog] = 0,
 		[ElevationLayer.Notification] = 0,
+		[ElevationLayer.Floating] = 0,
 	}
 
 	return {

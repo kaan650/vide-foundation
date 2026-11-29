@@ -5,6 +5,7 @@ local Vide = foundation.Vide
 local Dash = foundation.Dash
 local UILabs = foundation.UILabs
 
+local BadgeVariant = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/BadgeVariant")
 local ButtonVariant = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/ButtonVariant")
 local FillBehavior = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/FillBehavior")
 local InputSize = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/InputSize")
@@ -17,6 +18,7 @@ local Types = require("@game/ReplicatedStorage/Packages/VideFoundation/Component
 
 type TabItem = VideFoundation.TabItem
 type TabItemIcon = TabItemModule.TabItemIcon
+type TabsAccessory = TabItemModule.TabsAccessory
 type InputSize = InputSize.InputSize
 type ItemId = Types.ItemId
 
@@ -98,27 +100,38 @@ local function PlaygroundStory(controls: { [string]: any })
 		{
 			id = "3",
 			text = "With builder icon",
-			icon = "star",
+			leading = "star",
 			content = TabContent("You are perfect!"),
 		},
 		{
 			id = "4",
 			text = "With filled builder icon",
-			icon = builderIcon,
+			leading = { iconName = "star", iconVariant = IconVariant.Filled } :: TabsAccessory,
 			content = TabContent("You are still perfect!"),
 		},
 		{
 			id = "5",
 			text = "With icon",
-			icon = IconName.Shirt,
+			leading = IconName.Shirt,
 			isDisabled = true,
 		},
 		{
 			id = "6",
+			text = "With badge",
+			trailing = {
+				type = "Badge",
+				text = "New",
+				variant = BadgeVariant.Success,
+			},
+			content = TabContent("This tab shows a Badge."),
+		},
+		{
+			id = "7",
 			text = "With indicator",
-			indicator = function()
+			trailing = function(): TabsAccessory
 				local value: number = controls.indicatorValue()
 				return {
+					type = "StatusIndicator",
 					value = if value > 0 then value else nil,
 					variant = controls.indicatorVariant(),
 					shape = controls.indicatorShape(),

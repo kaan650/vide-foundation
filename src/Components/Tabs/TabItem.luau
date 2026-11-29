@@ -4,18 +4,15 @@ local BuilderIcons = require("../../Packages/BuilderIcons")
 
 local Constants = require("../../Constants")
 local FillBehavior = require("../../Enums/FillBehavior")
-local Icon = require("../Icon")
-local Image = require("../Image")
 local InputSize = require("../../Enums/InputSize")
-local StatusIndicator = require("../StatusIndicator")
 local StatusIndicatorShape = require("../../Enums/StatusIndicatorShape")
 local StatusIndicatorVariant = require("../../Enums/StatusIndicatorVariant")
+local TabItemAccessory = require("./TabItemAccessory")
 local Text = require("../Text")
 local Types = require("../Types")
 local Value = require("../../Utility/Value")
 local View = require("../View")
-local getIconScale = require("../../Utility/getIconScale")
-local iconMigrationUtils = require("../../Utility/iconMigrationUtils")
+local named = require("../../Utility/named")
 local rebuildOn = require("../../Utility/rebuildOn")
 local useTabItemVariants = require("./useTabItemVariants")
 local useTokens = require("../../Providers/Style/useTokens")
@@ -29,6 +26,8 @@ type StatusIndicatorShape = StatusIndicatorShape.StatusIndicatorShape
 type StatusIndicatorVariant = StatusIndicatorVariant.StatusIndicatorVariant
 type ColorStyleValue = Types.ColorStyleValue
 type Value<T> = Types.Value<T>
+
+export type TabsAccessory = TabItemAccessory.TabsAccessory
 
 export type TabItemIcon = {
 	name: string,
@@ -45,7 +44,13 @@ export type TabItemIndicator = {
 export type TabItem = {
 	id: ItemId,
 	text: Value<string>,
+	-- Accessory before the label: an icon name, or an icon, badge or status indicator. `icon` overrides it.
+	leading: Value<(string | TabsAccessory)?>?,
+	-- Accessory after the label: an icon name, or an icon, badge or status indicator. `indicator` overrides it.
+	trailing: Value<(string | TabsAccessory)?>?,
+	-- **DEPRECATED**: Use `leading` instead.
 	icon: Value<(string | TabItemIcon)?>?,
+	-- **DEPRECATED**: Use `trailing` instead.
 	indicator: Value<TabItemIndicator?>?,
 	isDisabled: Value<boolean?>?,
 	-- Builds what is shown under the tabs while this tab is active. Called each time the tab becomes active.
@@ -65,7 +70,7 @@ export type TabItemProps = {
 	interactiveRef: (GuiObject) -> (),
 } & Types.CommonProps
 
-type IconKind = "Glyph" | "Image"
+type Accessories = { leading: TabsAccessory?, trailing: TabsAccessory? }
 
 --- One tab of Tabs. A source `isDisabled` returns a source of the instance: a disabled tab is a CanvasGroup, so it
 --- is rebuilt when the value changes, as React remounts it.
@@ -81,93 +86,34 @@ local function TabItem(props: TabItemProps): GuiObject | () -> GuiObject
 		return (if props.isActive() then color.Default else color.Emphasis) :: any
 	end
 
-	local icon = Vide.derive(function(): TabItemIcon?
-		local value: (string | TabItemIcon)? = Value.read(props.tab().icon)
-		if typeof(value) == "string" then
-			return { name = value, variant = BuilderIcons.IconVariant.Regular }
-		end
-		return value
+	local function iconSize()
+		return variantProps().icon.size
+	end
+
+	local accessories = Vide.derive(function(): Accessories
+		local tab = props.tab()
+		local leading, trailing = TabItemAccessory.resolve(
+			Value.read(tab.leading),
+			Value.read(tab.trailing),
+			Value.read(tab.icon),
+			Value.read(tab.indicator)
+		)
+		return { leading = leading, trailing = trailing }
 	end)
-
-	local iconKind = Vide.derive(function(): IconKind?
-		local current = icon()
-		if not current then
-			return nil
-		elseif iconMigrationUtils.isBuilderOrMigratedIcon(current.name) then
-			return "Glyph"
-		end
-		local intrinsicSize = getIconScale(current.name, variantProps().icon.size)
-		return if intrinsicSize then "Image" else nil
-	end)
-
-	--! Effects of an icon can run once more after the icon was removed, before the icon is destroyed.
-	local lastIcon: TabItemIcon = Vide.untrack(icon) or { name = "" }
-	local function currentIcon(): TabItemIcon
-		local current = icon()
-		if current then
-			lastIcon = current
-		end
-		return lastIcon
-	end
-
-	local function glyph(): GuiObject
-		local function normalized(): TabItemIcon
-			local current = currentIcon()
-			return if iconMigrationUtils.isMigrated(current.name)
-				then iconMigrationUtils.normalizeIconName(current.name)
-				else current
-		end
-		return Icon({
-			name = function()
-				return normalized().name
-			end,
-			variant = function()
-				return normalized().variant :: any
-			end,
-			size = function()
-				return variantProps().icon.size
-			end,
-			style = contentStyle,
-		})
-	end
-
-	local function image(): GuiObject
-		local function scale(): (Vector2?, number)
-			return getIconScale(currentIcon().name, variantProps().icon.size)
-		end
-		return Image({
-			Image = function()
-				return currentIcon().name
-			end,
-			Size = function()
-				local intrinsicSize = scale()
-				return if intrinsicSize then UDim2.fromOffset(intrinsicSize.X, intrinsicSize.Y) else UDim2.new()
-			end,
-			imageStyle = contentStyle,
-			scale = function()
-				local _, iconScale = scale()
-				return iconScale
-			end,
-		})
-	end
-
-	local function indicator(): TabItemIndicator?
-		return Value.read(props.tab().indicator)
-	end
 
 	local function content(): GuiObject
-		local iconElement = Vide.switch(iconKind)({
-			Glyph = function()
-				local instance = glyph()
-				instance.Name = "Icon"
-				return instance
-			end,
-			Image = function()
-				local instance = image()
-				instance.Name = "Icon"
-				return instance
-			end,
-		})
+		local leading = named(
+			"Leading",
+			TabItemAccessory.TabItemAccessory({
+				accessory = function()
+					return accessories().leading
+				end,
+				contentStyle = contentStyle,
+				iconSize = iconSize,
+				LayoutOrder = 1,
+				testId = `{props.testId}--leading`,
+			})
+		)
 
 		local text = Text({
 			Text = function()
@@ -180,31 +126,18 @@ local function TabItem(props: TabItemProps): GuiObject | () -> GuiObject
 		})
 		text.Name = "Text"
 
-		local statusIndicator = Vide.show(function()
-			return indicator() ~= nil
-		end, function()
-			--! The indicator's effects can run once more after it was removed, before it is destroyed.
-			local last: TabItemIndicator = Vide.untrack(indicator) or {}
-			local function field(key: string): () -> any
-				return function()
-					local current = indicator()
-					if current then
-						last = current
-					end
-					return Value.read((last :: any)[key])
-				end
-			end
-			local instance = StatusIndicator({
-				value = field("value"),
-				variant = field("variant"),
-				shape = field("shape"),
-				max = field("max"),
+		local trailing = named(
+			"Trailing",
+			TabItemAccessory.TabItemAccessory({
+				accessory = function()
+					return accessories().trailing
+				end,
+				contentStyle = contentStyle,
+				iconSize = iconSize,
 				LayoutOrder = 3,
-				testId = `{props.testId}--indicator`,
+				testId = `{props.testId}--trailing`,
 			})
-			instance.Name = "Indicator"
-			return instance
-		end)
+		)
 
 		local view = View({
 			LayoutOrder = 2,
@@ -215,9 +148,9 @@ local function TabItem(props: TabItemProps): GuiObject | () -> GuiObject
 				Value.bindProperty("Size", function()
 					return variantProps().content.Size
 				end),
-				iconElement,
+				leading,
 				text,
-				statusIndicator,
+				trailing,
 			},
 		})
 		view.Name = "Content"

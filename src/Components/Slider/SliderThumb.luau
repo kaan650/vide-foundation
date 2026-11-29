@@ -1,29 +1,11 @@
 local Vide = require("../../Packages/Vide")
 
-local ColorNamespace = require("../../Enums/ColorNamespace")
-local InputSize = require("../../Enums/InputSize")
-local Knob = require("../Knob")
-local PresentationContext = require("../../Providers/Style/PresentationContext")
 local Types = require("../Types")
 local View = require("../View")
 local calculateSliderFraction = require("./calculateSliderFraction")
 local create = require("../../Utility/create")
 local getGuiInputPosition = require("./getGuiInputPosition")
-
-type InputSize = InputSize.InputSize
-type ColorStyleValue = Types.ColorStyleValue
-
-local IS_INVERSE: PresentationContext.PresentationContextValue = {
-	isIconSize = false,
-	colorNamespace = ColorNamespace.Inverse,
-}
-
-export type KnobAppearance = {
-	size: InputSize,
-	style: ColorStyleValue,
-	stroke: Types.Stroke?,
-	hasShadow: boolean?,
-}
+local withCommonProps = require("../../Utility/withCommonProps")
 
 export type SliderThumbProps = {
 	track: () -> GuiObject?,
@@ -31,21 +13,17 @@ export type SliderThumbProps = {
 	isVertical: () -> boolean,
 	isDisabled: () -> boolean,
 	isDragEnabled: () -> boolean,
-	-- Required unless `knob` supplies the thumb's visual.
-	knobAppearance: (() -> KnobAppearance)?,
+	-- The thumb's visual, named by the caller after its React key.
 	knob: Types.Children?,
-	isContained: () -> boolean,
 	onSeek: (fraction: number) -> (),
 	getBounds: () -> (number, number),
 	testId: string,
 	onDragStarted: (() -> ())?,
 	onDragEnded: (() -> ())?,
-	Visible: Types.Value<boolean>?,
-	LayoutOrder: number?,
-	onAbsoluteSizeChanged: ((GuiObject) -> ())?,
-}
+} & Types.CommonProps
 
---- One draggable thumb of a range slider: a knob over a drag target that seeks within `getBounds()`.
+--- One draggable thumb of a slider: its knob over a drag target that seeks within `getBounds()`. The caller places
+--- it with `AnchorPoint` and `Position`.
 local function SliderThumb(props: SliderThumbProps): GuiObject
 	local lastAcceptedFraction = Vide.untrack(props.fraction)
 
@@ -95,59 +73,22 @@ local function SliderThumb(props: SliderThumbProps): GuiObject
 	})
 	dragTarget.Name = "DragTarget"
 
-	local knob: GuiObject
-	local customKnob = props.knob
-	if customKnob ~= nil then
-		if typeof(customKnob) == "Instance" then
-			customKnob.Name = "Children"
-		end
+	local knob: GuiObject? = nil
+	if props.knob ~= nil then
 		knob = View({
 			tag = "size-0-0 auto-xy",
 			testId = `{props.testId}--custom-knob`,
-			children = customKnob,
+			children = props.knob,
 		})
-	else
-		local appearance = props.knobAppearance :: () -> KnobAppearance
-		knob = PresentationContext.context(IS_INVERSE, function()
-			return Knob({
-				size = function()
-					return appearance().size
-				end,
-				style = function()
-					return appearance().style
-				end,
-				stroke = function()
-					return appearance().stroke
-				end,
-				hasShadow = function()
-					return appearance().hasShadow ~= false
-				end,
-				testId = `{props.testId}--knob`,
-			})
-		end)
+		knob.Name = "Knob"
 	end
-	knob.Name = "Knob"
 
-	return View({
+	local viewProps = withCommonProps(props, {
 		tag = "size-0-0 auto-xy",
-		AnchorPoint = function()
-			if not props.isContained() then
-				return Vector2.new(0.5, 0.5)
-			end
-			local fraction = props.fraction()
-			return if props.isVertical() then Vector2.new(0.5, 1 - fraction) else Vector2.new(fraction, 0.5)
-		end,
-		Position = function()
-			local fraction = props.fraction()
-			return if props.isVertical() then UDim2.fromScale(0.5, 1 - fraction) else UDim2.fromScale(fraction, 0.5)
-		end,
-		ZIndex = 2,
-		Visible = props.Visible,
-		LayoutOrder = props.LayoutOrder,
-		onAbsoluteSizeChanged = props.onAbsoluteSizeChanged,
-		testId = props.testId,
 		children = { dragTarget, knob },
-	})
+	}) :: any
+	viewProps.ZIndex = props.ZIndex or 2
+	return View(viewProps)
 end
 
 return SliderThumb

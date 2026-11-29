@@ -389,9 +389,11 @@ local function NumberInput(numberInputProps: NumberInputProps): GuiObject
 		if start == nil then
 			return
 		end
-		if props.onScrubStarted and not hasScrubStarted then
-			props.onScrubStarted()
+		if not hasScrubStarted then
 			hasScrubStarted = true
+			if props.onScrubStarted then
+				props.onScrubStarted()
+			end
 		end
 		local newValue = calculateNumberInputValueFromPositions(
 			start.value,
