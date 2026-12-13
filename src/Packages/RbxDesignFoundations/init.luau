@@ -5,6 +5,7 @@ local Types = require(script.types)
 export type Tokens = typeof(Default.Dark(1))
 
 export type ColorMode = Enums.ColorMode
+export type StrictTokens = Types.StrictTokens
 export type Theme = Enums.Theme
 export type TokenPath = Types.TokenPath
 
@@ -13,6 +14,9 @@ export type ThemeTokens = { Dark: Factory, Light: Factory }
 type ThemeLoader = () -> ThemeTokens
 
 local themes: { [Enums.Theme]: ThemeLoader } = {
+	Christmas2026 = function()
+		return require(script.Christmas2026)
+	end,
 	CircuitRush = function()
 		return require(script.CircuitRush)
 	end,

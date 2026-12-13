@@ -6,7 +6,8 @@ local ColorMode = {
 }
 
 export type Theme =
-	"CircuitRush"
+	"Christmas2026"
+	| "CircuitRush"
 	| "Classic"
 	| "CosmicDust"
 	| "Default"
@@ -26,6 +27,7 @@ export type Theme =
 	| "SuperCharge"
 
 local Theme = {
+	Christmas2026 = "Christmas2026" :: "Christmas2026",
 	CircuitRush = "CircuitRush" :: "CircuitRush",
 	Classic = "Classic" :: "Classic",
 	CosmicDust = "CosmicDust" :: "CosmicDust",
