@@ -25,13 +25,13 @@ type Icon = {
 	variant: IconVariant?,
 }
 
-export type SnackbarAction = {
+export type SnackbarAction_DEPRECATED = {
 	onActivated: () -> (),
 	text: string,
 }
 
-export type SnackbarProps = {
-	action: Value<SnackbarAction?>?,
+export type SnackbarProps_DEPRECATED = {
+	action: Value<SnackbarAction_DEPRECATED?>?,
 	icon: Value<(string | Icon)?>?,
 	onClose: (() -> ())?,
 	title: Value<string>,
@@ -58,7 +58,7 @@ local function named(name: string, instance: GuiObject): GuiObject
 end
 
 --- A short message on an inverse background, with an optional icon, action and close button.
-local function Snackbar(snackbarProps: SnackbarProps): GuiObject
+local function Snackbar(snackbarProps: SnackbarProps_DEPRECATED): GuiObject
 	local props = withDefaults(snackbarProps, defaultProps)
 	local tokens = useTokens()
 	local testId = props.testId
@@ -71,7 +71,7 @@ local function Snackbar(snackbarProps: SnackbarProps): GuiObject
 	local function icon(): (string | Icon)?
 		return Value.read(props.icon)
 	end
-	local function action(): SnackbarAction?
+	local function action(): SnackbarAction_DEPRECATED?
 		return Value.read(props.action)
 	end
 	local function hasIcon(): boolean

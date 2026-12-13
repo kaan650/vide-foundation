@@ -23,6 +23,8 @@ export type DialogAction = {
 	text: Value<string?>?,
 	onActivated: () -> (),
 	inputDelay: Value<number>?,
+	-- When true, the action button does not accept input. Defaults to `false`.
+	isDisabled: Value<boolean>?,
 	-- Receives the button instance.
 	ref: ((GuiObject) -> ())?,
 }

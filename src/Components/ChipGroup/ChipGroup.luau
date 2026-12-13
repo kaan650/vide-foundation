@@ -45,8 +45,9 @@ export type ChipGroupProps = {
 	-- `size`.
 	size: Value<ChipGroupSize>?,
 	-- Controls how chips are laid out. Row renders chips in a single
-	-- scrollable row with edge scrims that spills outside the group bounds.
-	-- Wrap flows chips onto multiple rows and clips to the group bounds.
+	-- scrollable row with edge scrims. It clips to the group bounds, or to the
+	-- nearest clipping ancestor's bounds when there is one. Wrap flows chips
+	-- onto multiple rows and clips to the group bounds.
 	variant: Value<ChipGroupVariant>?,
 } & Types.CommonProps
 

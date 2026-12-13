@@ -4,7 +4,6 @@ local Motion = require("../../Utility/Motion")
 local Tokens = require("../../Providers/Style/Tokens")
 local Types = require("../Types")
 local Value = require("../../Utility/Value")
-local getDisabledStyle = require("../../Utility/getDisabledStyle")
 local usePreferences = require("../../Providers/Preferences/usePreferences")
 local useTokens = require("../../Providers/Style/useTokens")
 
@@ -49,7 +48,8 @@ end
 local function useInputSliderFill(
 	value: Value<number>,
 	range: Value<NumberRange>,
-	isDisabled: Value<boolean>,
+	filledStyle: () -> ColorStyleValue,
+	unfilledStyle: () -> ColorStyleValue,
 	shouldAnimateRef: { current: boolean }
 ): InputSliderFill
 	local tokens = useTokens()
@@ -96,10 +96,7 @@ local function useInputSliderFill(
 	end)
 
 	local sequences = Vide.derive(function()
-		local current = tokens()
-		local disabled = Value.read(isDisabled) == true
-		local filled = getDisabledStyle(current.Color.Shift.Shift_300 :: ColorStyleValue, disabled)
-		local unfilled = getDisabledStyle(current.Color.Shift.Shift_200 :: ColorStyleValue, disabled)
+		local filled, unfilled = filledStyle(), unfilledStyle()
 		local filledColor, unfilledColor = filled.Color3 :: Color3, unfilled.Color3 :: Color3
 		local filledTransparency, unfilledTransparency = filled.Transparency or 0, unfilled.Transparency or 0
 		return {

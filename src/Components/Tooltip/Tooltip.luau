@@ -229,6 +229,9 @@ local function Tooltip(tooltipProps: TooltipProps): { any }
 						return tokens().Inverse.Surface.Surface_0 :: ColorStyleValue
 					end,
 					selectionGroup = false,
+					onPressedOutside = function()
+						isOpen(false)
+					end,
 					children = Body,
 				}),
 			}

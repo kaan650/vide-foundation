@@ -49,6 +49,8 @@ export type PopoverContentProps = {
 	children: (() -> any)?,
 	-- The React key the content renders under, which names its container. Defaults to "Content".
 	name: string?,
+	-- Studio plugins only: keeps the content mounted while closed. Unused: the plugin path is not ported.
+	keepMounted: Value<boolean>?,
 }
 
 local defaultProps = {

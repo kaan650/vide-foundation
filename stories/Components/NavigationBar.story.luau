@@ -65,6 +65,8 @@ local function PlaygroundStory(controls: { [string]: any })
 		onActivated = function(id: ItemId)
 			activeItemId(id)
 		end,
+		isDocked = controls.isDocked,
+		hasLabels = controls.hasLabels,
 	})
 end
 
@@ -129,6 +131,31 @@ local function IndicatorsStory()
 	})
 end
 
+local function DockingStory()
+	local function bar(label: string, layoutOrder: number, isDocked: boolean, hasLabels: boolean)
+		return Labeled({
+			label = label,
+			LayoutOrder = layoutOrder,
+			children = NavigationBar({
+				items = destinations(5, 5),
+				defaultActiveItemId = "home",
+				isDocked = isDocked,
+				hasLabels = hasLabels,
+			}),
+		})
+	end
+
+	return VF.View({
+		tag = "col gap-xlarge size-full-0 auto-y",
+		children = {
+			bar("Docked (default)", 1, true, true),
+			bar("Docked, hasLabels = false", 2, true, false),
+			bar("isDocked = false", 3, false, true),
+			bar("isDocked = false, hasLabels = false", 4, false, false),
+		},
+	})
+end
+
 local function UncontrolledStory()
 	return Labeled({
 		label = 'defaultActiveItemId = "chat"; NavigationBar tracks the active tab',
@@ -146,6 +173,8 @@ return foundation.sections({
 	controls = {
 		tabCount = 5,
 		chatCount = 5,
+		isDocked = true,
+		hasLabels = true,
 	},
 	sections = {
 		{ name = "Playground", story = PlaygroundStory },
@@ -154,6 +183,11 @@ return foundation.sections({
 			name = "Indicators",
 			summary = "A dot (indicator = {}) or a count; counts above max (99 by default) show as max+.",
 			story = IndicatorsStory,
+		},
+		{
+			name = "Docking",
+			summary = "Docked is a full-width bar with a divider; undocked is a capsule inset from the screen edges whose badges have no outline ring. hasLabels = false shows icons only.",
+			story = DockingStory,
 		},
 		{ name = "Uncontrolled", story = UncontrolledStory },
 	},

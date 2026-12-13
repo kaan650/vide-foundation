@@ -1,4 +1,5 @@
 local foundation = require("../foundation")
+local MatrixGrid = require("../Shared/MatrixGrid")
 local VideFoundation = require("@game/ReplicatedStorage/Packages/VideFoundation")
 local VF = foundation.VF
 local Vide = foundation.Vide
@@ -8,12 +9,16 @@ local UILabs = foundation.UILabs
 local ButtonVariant = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/ButtonVariant")
 local ColorNamespace = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/ColorNamespace")
 local FillBehavior = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/FillBehavior")
+local IconButton = require("@game/ReplicatedStorage/Packages/VideFoundation/Components/IconButton")
+local IconButtonIndicatorType = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/IconButtonIndicatorType")
 local InputSize = require("@game/ReplicatedStorage/Packages/VideFoundation/Enums/InputSize")
 local PresentationContext =
 	require("@game/ReplicatedStorage/Packages/VideFoundation/Providers/Style/PresentationContext")
 
 type ColorStyleValue = VideFoundation.ColorStyleValue
 type ColorNamespace = ColorNamespace.ColorNamespace
+type IconButtonIndicator = IconButton.IconButtonIndicator
+type IconButtonIndicatorType = IconButtonIndicatorType.IconButtonIndicatorType
 type InputSize = InputSize.InputSize
 
 local IconName = VF.Enums.IconName
@@ -52,6 +57,21 @@ local function PlaygroundStory(controls: { [string]: any })
 		return controls.buttonVariant() == ButtonVariant.OverMedia
 	end
 
+	local function indicator(): IconButtonIndicator?
+		local indicatorType: IconButtonIndicatorType? = foundation.orNil(controls.indicatorType)()
+		if indicatorType == nil then
+			return nil
+		end
+		local value: number = controls.indicatorValue()
+		return {
+			type = indicatorType,
+			value = if value > 0 then value else nil,
+			max = 99,
+			--* false would override the OverMedia variant's implied value.
+			isOverMedia = if controls.indicatorOverMedia() then true else nil,
+		}
+	end
+
 	return VF.View({
 		tag = "row align-y-center gap-medium size-0 auto-xy padding-medium radius-medium",
 		backgroundStyle = function(): ColorStyleValue
@@ -81,6 +101,7 @@ local function PlaygroundStory(controls: { [string]: any })
 								size = controls.size,
 								isCircular = controls.isCircular,
 								fillBehavior = foundation.orNil(controls.fillBehavior),
+								indicator = indicator,
 							})
 						end
 					) :: any
@@ -215,6 +236,77 @@ local function FillBehaviorStory()
 	})
 end
 
+local INDICATORS: { IconButtonIndicator } = {
+	{},
+	{ value = 5 },
+	{ type = IconButtonIndicatorType.Status },
+}
+
+type IndicatorRow = {
+	label: string,
+	variant: IconButtonVariant,
+	isCircular: boolean?,
+	isOverMedia: boolean?,
+}
+
+local INDICATOR_ROWS: { IndicatorRow } = {
+	{ label = "Utility", variant = ButtonVariant.Utility },
+	{ label = "Standard", variant = ButtonVariant.Standard },
+	{ label = "Standard, circular", variant = ButtonVariant.Standard, isCircular = true },
+	{ label = "Emphasis", variant = ButtonVariant.Emphasis },
+	{ label = "OverMedia", variant = ButtonVariant.OverMedia },
+	{ label = "Utility, isOverMedia", variant = ButtonVariant.Utility, isOverMedia = true },
+}
+
+local function IndicatorStory()
+	local tokens = VF.Hooks.useTokens()
+
+	local function cell(row: IndicatorRow, size: InputSize)
+		local buttons = {}
+		for index, indicator in INDICATORS do
+			local rowIndicator = table.clone(indicator)
+			rowIndicator.isOverMedia = row.isOverMedia
+			buttons[index] = VF.IconButton({
+				icon = if indicator.type == IconButtonIndicatorType.Status then IconName.Person else IconName.Bell,
+				variant = row.variant,
+				isCircular = row.isCircular,
+				onActivated = noop,
+				size = size,
+				indicator = rowIndicator,
+				LayoutOrder = index,
+			})
+		end
+		local overMedia = row.variant == ButtonVariant.OverMedia or row.isOverMedia == true
+		return VF.View({
+			tag = "row align-y-center gap-medium auto-xy padding-small radius-medium",
+			backgroundStyle = if overMedia
+				then function(): ColorStyleValue
+					return tokens().Color.Extended.White.White_100 :: ColorStyleValue
+				end
+				else nil,
+			children = {
+				if overMedia then overMediaGradient(tokens) else nil,
+				buttons,
+			},
+		})
+	end
+
+	local rows: { MatrixGrid.MatrixGridRow } = {}
+	for index, row in INDICATOR_ROWS do
+		local cells = {}
+		for sizeIndex, size in SIZES do
+			cells[sizeIndex] = cell(row, size)
+		end
+		rows[index] = { label = MatrixGrid.matrixLabel(row.label), cells = cells }
+	end
+
+	return foundation.scroll(MatrixGrid.MatrixGrid({
+		labelColumnWidth = 140,
+		columnHeaders = SIZES :: { string },
+		rows = rows,
+	}))
+end
+
 local sections: { foundation.Section } = { { name = "Playground", story = PlaygroundStory } }
 for _, variant in SUPPORTED_VARIANTS do
 	table.insert(sections, {
@@ -233,6 +325,11 @@ table.insert(sections, {
 	name = "FillBehavior",
 	summary = "The same icon button rendered with each fillBehavior",
 	story = FillBehaviorStory,
+})
+table.insert(sections, {
+	name = "Indicator",
+	summary = "An Activity dot, an Activity count (value = 5) and a Status dot at each size. Small and XSmall buttons show a dot for a count; over media the mask is dropped.",
+	story = IndicatorStory,
 })
 
 return foundation.sections({
@@ -253,6 +350,13 @@ return foundation.sections({
 		isCircular = false,
 		colorNamespace = UILabs.Choose(Dash.values(ColorNamespace :: any)),
 		fillBehavior = UILabs.Choose({ foundation.NONE, FillBehavior.Fit, FillBehavior.Fill }),
+		indicatorType = UILabs.Choose({
+			foundation.NONE,
+			IconButtonIndicatorType.Activity,
+			IconButtonIndicatorType.Status,
+		}),
+		indicatorValue = 0,
+		indicatorOverMedia = false,
 	},
 	sections = sections,
 })

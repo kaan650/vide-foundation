@@ -19,6 +19,14 @@ end
 
 -- Color rules are baked per theme, so they are keyed by ThemeName then ColorMode.
 local colorRulePaths: { [ThemeName]: { [ColorMode]: () -> any } } = {
+	[ThemeName.Christmas2026] = {
+		Dark = function()
+			return require("../Generated/StyleRules/Christmas2026/DarkAttribute")
+		end,
+		Light = function()
+			return require("../Generated/StyleRules/Christmas2026/LightAttribute")
+		end,
+	},
 	[ThemeName.CircuitRush] = {
 		Dark = function()
 			return require("../Generated/StyleRules/CircuitRush/DarkAttribute")

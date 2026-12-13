@@ -225,6 +225,29 @@ local function ContentStory()
 				rows = countRows,
 			}),
 		}),
+		Section({
+			layoutOrder = 4,
+			name = "Disabled action",
+			children = LabeledDialogTrigger({
+				layoutOrder = 1,
+				children = makeDialogChildren({
+					hasActions = true,
+					actions = {
+						{
+							text = "Cancel",
+							variant = ButtonVariant.Standard,
+							onActivated = function() end,
+						},
+						{
+							text = "Confirm",
+							variant = ButtonVariant.Emphasis,
+							isDisabled = true,
+							onActivated = function() end,
+						},
+					},
+				}),
+			}),
+		}),
 	})
 end
 

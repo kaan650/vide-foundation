@@ -1,6 +1,7 @@
 local Vide = require("../../../Packages/Vide")
 
 local Constants = require("../../../Constants")
+local Padding = require("../../Padding")
 local ScrollView = require("../../ScrollView")
 local SheetContext = require("../SheetContext")
 local SheetType = require("../SheetType")
@@ -102,6 +103,11 @@ local function SheetContent(props: SheetContentProps): GuiObject | () -> GuiObje
 	local function horizontalPadding(): UDim?
 		return if Value.read(props.isContentFullBleed) then nil else UDim.new(0, tokens().Padding.Small)
 	end
+	--* Side sheets pad the right inside the scroll canvas, not around it, so the scrollbar sits at the sheet's edge.
+	local isSideSheet = sheet.sheetType == SheetType.Side
+	local function isScrollBarAtEdge(): boolean
+		return isSideSheet and not Value.read(props.isContentFullBleed)
+	end
 
 	--* An interaction sink over the content during vertical drags, so they do not press what is under the finger.
 	local interactionSinkContainer = create("Folder")({
@@ -131,11 +137,28 @@ local function SheetContent(props: SheetContentProps): GuiObject | () -> GuiObje
 		tag = function()
 			return {
 				["col align-x-center gap-medium size-full-0 auto-y"] = true,
-				["padding-x-medium"] = not Value.read(props.isContentFullBleed),
+				["padding-x-medium"] = not Value.read(props.isContentFullBleed) and not isScrollBarAtEdge(),
 				["align-y-bottom"] = isReversed(),
 			}
 		end,
 		children = {
+			if isSideSheet
+				then Vide.show(isScrollBarAtEdge, function()
+					local padding = Padding({
+						value = {
+							left = function()
+								return UDim.new(0, tokens().Padding.Medium)
+							end,
+							right = function()
+								local current = tokens()
+								return UDim.new(0, current.Padding.Medium + current.Padding.Small)
+							end,
+						},
+					})
+					padding.Name = "Padding"
+					return padding
+				end)
+				else nil,
 			if canReverse
 				then Value.bindProperty("Position", function(): UDim2?
 					local offset = revealOffset()
@@ -218,9 +241,11 @@ local function SheetContent(props: SheetContentProps): GuiObject | () -> GuiObje
 				left = function()
 					return horizontalPadding() or ZERO
 				end,
-				right = function()
-					return horizontalPadding() or ZERO
-				end,
+				right = if isSideSheet
+					then ZERO
+					else function()
+						return horizontalPadding() or ZERO
+					end,
 			},
 			ClipsDescendants = if isBottomSheet then sheet.hasHeader else true,
 			onCanvasPositionChanged = function(rbx: ScrollingFrame)

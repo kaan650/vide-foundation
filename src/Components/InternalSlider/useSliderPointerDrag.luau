@@ -4,8 +4,8 @@ local InputMode = require("../../Utility/Input/InputMode")
 local Services = require("../../Utility/Wrappers/Services")
 local getInputMode = require("../../Utility/Input/getInputMode")
 
-local calculateSliderFraction = require("../Slider/calculateSliderFraction")
-local getGuiInputPosition = require("../Slider/getGuiInputPosition")
+local calculateSliderFraction = require("./calculateSliderFraction")
+local getGuiInputPosition = require("./getGuiInputPosition")
 
 local useSliderThumbs = require("./useSliderThumbs")
 type InternalSliderThumbConfig = useSliderThumbs.InternalSliderThumbConfig

@@ -3,7 +3,7 @@ local StoryIcons = require("../Shared/StoryIcons")
 local VideFoundation = require("@game/ReplicatedStorage/Packages/VideFoundation")
 local VF = foundation.VF
 
-type SnackbarProps = VideFoundation.SnackbarProps
+type SnackbarProps_DEPRECATED = VideFoundation.SnackbarProps_DEPRECATED
 
 local function iconFromControl(controls: { [string]: any }): () -> string?
 	return function()
@@ -12,7 +12,7 @@ local function iconFromControl(controls: { [string]: any }): () -> string?
 end
 
 return foundation.sections({
-	summary = "Snackbar",
+	summary = "Snackbar_DEPRECATED",
 	controls = {
 		icon = foundation.UILabs.Choose(StoryIcons.buildIconControlOptions()),
 		title = "This is a snackbar!",
@@ -25,7 +25,7 @@ return foundation.sections({
 			story = function(controls)
 				--* onClose is a plain callback, so toggling the close affordance builds the snackbar again.
 				return foundation.rebuildOn(controls.hasCloseAffordance, function(hasCloseAffordance: boolean)
-					local props: SnackbarProps = {
+					local props: SnackbarProps_DEPRECATED = {
 						action = function()
 							local text = controls.actionText()
 							return if text ~= ""
@@ -45,14 +45,14 @@ return foundation.sections({
 							else nil,
 						title = controls.title,
 					}
-					return VF.Snackbar(props)
+					return VF.Snackbar_DEPRECATED(props)
 				end)
 			end,
 		},
 		{
 			name = "No Button Snackbar",
 			story = function(controls)
-				return VF.Snackbar({
+				return VF.Snackbar_DEPRECATED({
 					icon = iconFromControl(controls),
 					title = controls.title,
 				})

@@ -16,12 +16,12 @@ local calculateInputSliderValue = require("./calculateInputSliderValue")
 local create = require("../../Utility/create")
 local devAssert = require("../../Utility/devAssert")
 local formatInputSliderValue = require("./formatInputSliderValue")
-local getDisabledStyle = require("../../Utility/getDisabledStyle")
 local getStateLayerStyle = require("../Interactable/getStateLayerStyle")
 local named = require("../../Utility/named")
 local snapInputSliderValue = require("./snapInputSliderValue")
 local tags = require("../../Utility/tags")
 local useInputSliderFill = require("./useInputSliderFill")
+local useInputSliderVariants = require("./useInputSliderVariants")
 local useLastInputMode = require("../../Utility/Input/useLastInputMode")
 local useSliderDirectionalInput = require("../InternalSlider/useSliderDirectionalInput")
 local useTokens = require("../../Providers/Style/useTokens")
@@ -44,8 +44,6 @@ local DEFAULT_GAMEPAD_STEP = 1
 
 --* System cursors are only reachable through the plugin mouse.
 local STUDIO_RESIZE_CURSOR = Content.fromUri("rbxasset://SystemCursors/SizeEW")
-
-local VALUE_TAGS = "text-body-small text-align-x-left text-align-y-center gui-object-defaults"
 
 export type InputSliderProps = {
 	-- Text shown above the field. Dragging the label scrubs the value, the same as dragging the field. Omit for no label.
@@ -456,7 +454,15 @@ local function InputSlider(inputSliderProps: InputSliderProps): GuiObject
 		end)
 	end
 
-	local fill = useInputSliderFill(props.value, props.range, isDisabled, shouldAnimateFillRef)
+	local variantProps = Vide.derive(function()
+		return useInputSliderVariants(tokens(), isActive(), isDisabled())
+	end)
+
+	local fill = useInputSliderFill(props.value, props.range, function()
+		return variantProps().fill.filledStyle
+	end, function()
+		return variantProps().fill.unfilledStyle
+	end, shouldAnimateFillRef)
 
 	local function displayText(): string
 		if isFocused() then
@@ -464,17 +470,6 @@ local function InputSlider(inputSliderProps: InputSliderProps): GuiObject
 		end
 		local current = range()
 		return formatInputSliderValue(math.clamp(Value.read(props.value), current.Min, current.Max))
-	end
-
-	local function valueStyle(): ColorStyleValue
-		local content = tokens().Color.Content
-		local color = if isActive() then content.Emphasis else content.Default
-		return getDisabledStyle(color :: ColorStyleValue, isDisabled())
-	end
-	local function suffixStyle(): ColorStyleValue
-		local content = tokens().Color.Content
-		local color = if isActive() then content.Default else content.Muted
-		return getDisabledStyle(color :: ColorStyleValue, isDisabled())
 	end
 
 	local stateLayerStyle = Vide.derive(function(): ColorStyleValue?
@@ -558,8 +553,12 @@ local function InputSlider(inputSliderProps: InputSliderProps): GuiObject
 				Text = function(): string
 					return Value.read(props.suffix) or ""
 				end,
-				tag = "auto-xy text-body-small",
-				textStyle = suffixStyle,
+				tag = function()
+					return variantProps().suffix.tag
+				end,
+				textStyle = function(): ColorStyleValue?
+					return variantProps().suffix.textStyle
+				end :: any,
 				LayoutOrder = 2,
 				testId = `{testId}--suffix`,
 			})
@@ -586,14 +585,16 @@ local function InputSlider(inputSliderProps: InputSliderProps): GuiObject
 		Selectable = false,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
-		TextColor3 = function()
-			return valueStyle().Color3 :: Color3
-		end,
-		TextTransparency = function()
-			return valueStyle().Transparency :: number
-		end,
 		LayoutOrder = 1,
-		tags(VALUE_TAGS, `data-testid={testId}--textbox`),
+		Value.bindProperty("TextColor3", function(): Color3?
+			return variantProps().textBox.TextColor3
+		end),
+		Value.bindProperty("TextTransparency", function(): number?
+			return variantProps().textBox.TextTransparency
+		end),
+		tags(function()
+			return variantProps().textBox.tag
+		end, `data-testid={testId}--textbox`),
 		Focused = untracked(onTextBoxFocused),
 		FocusLost = untracked(onTextBoxFocusLost),
 		Vide.action(function(instance: Instance)
@@ -612,24 +613,14 @@ local function InputSlider(inputSliderProps: InputSliderProps): GuiObject
 
 	local field = View({
 		tag = function()
-			return {
-				["size-full-600 radius-small"] = true,
-				["stroke-standard stroke-position-inner stroke-system-emphasis"] = isActive(),
-			}
+			return variantProps().field.tag
 		end,
 		stateLayer = { affordance = StateLayerAffordance.None },
-		backgroundStyle = {
-			Color3 = Color3.new(1, 1, 1),
-			--! Foundation: a transparency of 0 lets the style rules override this background.
-			Transparency = 0.001,
-		},
+		backgroundStyle = function()
+			return variantProps().field.backgroundStyle
+		end,
 		cursor = function(): Types.Cursor
-			local current = tokens()
-			return {
-				radius = UDim.new(0, current.Radius.Small),
-				offset = current.Stroke.Thick,
-				borderWidth = current.Stroke.Thick,
-			}
+			return variantProps().field.cursor
 		end,
 		onStateChanged = function(state: ControlState)
 			fieldState(state)
@@ -681,7 +672,9 @@ local function InputSlider(inputSliderProps: InputSliderProps): GuiObject
 		Size = function()
 			return UDim2.new(Value.read(props.width) or UDim.new(1, 0), UDim.new())
 		end,
-		tag = "col gap-small auto-y",
+		tag = function()
+			return variantProps().container.tag
+		end,
 		--* React sets the group only while captured; the Stop behaviors follow in the effect below.
 		selectionGroup = function()
 			return isCaptured()

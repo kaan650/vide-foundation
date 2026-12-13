@@ -26,6 +26,11 @@ local function SheetActions(props: SheetActionsProps): GuiObject?
 	local isBottomSheet = sheet.sheetType == SheetType.Bottom
 	local bottomPadding = sheet.bottomPadding
 
+	--* The content reserves actionsHeight at its bottom, so actions that go away release it.
+	Vide.cleanup(function()
+		sheet.setActionsHeight(0)
+	end)
+
 	local actions = View({
 		tag = {
 			["row gap-small size-full-0 auto-y"] = true,

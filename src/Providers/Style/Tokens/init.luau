@@ -39,6 +39,7 @@ local function getTokens(
 	local tokens = themeGenerators.getGenerator(themeName or ThemeName.Default, colorMode)(1)
 
 	local filteredTokens = {
+		Assets = tokens.Assets,
 		Color = tokens.Color,
 		Config = tokens.Config,
 		DarkMode = tokens.DarkMode,

@@ -36,8 +36,9 @@ export type StatusIndicatorProps = {
 	-- Ignored while `value` is set: a numeric indicator is always a circle.
 	shape: Value<StatusIndicatorShape>?,
 	size: Value<StatusIndicatorSize>?,
-	-- Color of a stroke around the indicator, to cut it out of what it overlaps.
-	mask: ColorStyle?,
+	-- Color of a stroke around the indicator, to cut it out of what it overlaps. A source that reads nil drops the
+	-- stroke.
+	mask: Value<ColorStyleValue?>?,
 	-- The number shown. Without it the indicator is a dot.
 	value: Value<number?>?,
 	-- Values above `max` show as "max+".
@@ -141,8 +142,8 @@ local function StatusIndicator(statusIndicatorProps: StatusIndicatorProps): GuiO
 			return variantProps().container.backgroundStyle
 		end,
 		stroke = if props.mask ~= nil
-			then function()
-				return variantProps().stroke
+			then function(): Types.Stroke?
+				return if Value.read(props.mask) ~= nil then variantProps().stroke else nil
 			end
 			else nil,
 		children = {

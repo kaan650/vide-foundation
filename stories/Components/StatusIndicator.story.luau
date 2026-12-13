@@ -115,6 +115,7 @@ local function AllVariantsStory()
 end
 
 local SIZES: { StatusIndicatorSize } = {
+	StatusIndicatorSize.XXSmall,
 	StatusIndicatorSize.XSmall,
 	StatusIndicatorSize.Small,
 	StatusIndicatorSize.Medium,

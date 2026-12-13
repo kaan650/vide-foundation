@@ -229,6 +229,9 @@ local function InternalDrawerOverlay(props: InternalDrawerOverlayProps)
 			content.Name = "Children"
 			body = ScrollView({
 				LayoutOrder = 2,
+				selection = {
+					Selectable = false,
+				},
 				scroll = {
 					AutomaticCanvasSize = Enum.AutomaticSize.Y,
 					CanvasSize = UDim2.fromScale(1, 0),

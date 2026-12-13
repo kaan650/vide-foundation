@@ -1,5 +1,6 @@
 local Vide = require("../../Packages/Vide")
 
+local Backdrop = require("../Backdrop")
 local ElevationLayer = require("../../Enums/ElevationLayer")
 local ElevationProvider = require("../../Providers/Elevation/ElevationProvider")
 local Motion = require("../../Utility/Motion")
@@ -327,6 +328,24 @@ local function BottomSheet(bottomSheetProps: BottomSheetProps)
 		end
 	end
 
+	--* A drag that ends at the top skips snapping, so this records the top snap point. A lower snap point that a short
+	--* overlay already holds at the top keeps its index, so the sheet returns to it when the overlay grows again.
+	local function recordTopSnapPoint()
+		local points = Vide.untrack(snapPoints)
+		local currentSnapPoint = points[currentSnapIndex]
+		if currentSnapPoint == nil or snapValueToPixels(currentSnapPoint) >= Vide.untrack(maxSheetHeight) then
+			return
+		end
+		local topSnapIndex = 1
+		for index, snap in points do
+			if snapValueToPixels(snap) > snapValueToPixels(points[topSnapIndex]) then
+				topSnapIndex = index
+			end
+		end
+		currentSnapIndex = topSnapIndex
+		notifySnapPointChanged(topSnapIndex)
+	end
+
 	Vide.effect(function()
 		local current = overlay()
 		if not current then
@@ -372,6 +391,9 @@ local function BottomSheet(bottomSheetProps: BottomSheetProps)
 		--* Outer scrolling at its maximum hands the gesture to the inner content.
 		if isOuterScrollAtMax() or isClosing then
 			innerScrollingEnabled(true)
+			if not isClosing then
+				recordTopSnapPoint()
+			end
 			return
 		end
 
@@ -554,23 +576,13 @@ local function BottomSheet(bottomSheetProps: BottomSheetProps)
 		})
 		shadow.Name = "Shadow"
 
-		local backdrop = View({
-			Size = UDim2.fromScale(1, 2),
-			Position = UDim2.fromScale(0, -0.5),
-			ZIndex = 1,
-			stateLayer = {
-				affordance = StateLayerAffordance.None,
-			},
-			backgroundStyle = function(): ColorStyleValue
-				local style = tokens().Color.Common.Backdrop
-				return {
-					Color3 = style.Color3,
-					Transparency = math.lerp(style.Transparency, 1, backdropTransparency()),
-				}
-			end,
+		local backdrop = Backdrop({
+			transparency = backdropTransparency,
 			onActivated = function()
 				closeSheet()
 			end,
+			Size = UDim2.fromScale(1, 2),
+			ZIndex = 1,
 			testId = `{testId}--backdrop`,
 		})
 		backdrop.Name = "Backdrop"
@@ -641,18 +653,19 @@ local function BottomSheet(bottomSheetProps: BottomSheetProps)
 		return surface
 	end)
 
-	--* After the surface exists, as React runs it after mount. Reruns whenever a snap position can move, snapping
-	--* back to the default point, as Foundation's effect does.
+	--* After the surface exists, as React runs it after mount. Reruns whenever a snap position can move (the screen or
+	--* overlay resizing, such as for the on-screen keyboard), and then stays on the snap point the sheet is at.
 	Vide.effect(function()
 		local current = overlay()
 		local points = snapPoints()
-		local index = defaultSnapPointIndex()
+		local defaultIndex = defaultSnapPointIndex()
 		local reduced = reducedMotion()
 		screenHeight()
 		maxSheetHeight()
 		safeAreaPadding()
 		if current then
 			Vide.untrack(function()
+				local index = if points[currentSnapIndex] ~= nil then currentSnapIndex else defaultIndex
 				if reduced then
 					jumpToSnapIndex(index)
 					setBackdropTransparencyGoal(Motion.instant(0))

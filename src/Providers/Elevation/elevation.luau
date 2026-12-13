@@ -10,12 +10,12 @@ export type Token = {
 
 local ELEVATION_LAYERS: { [ElevationLayer]: ElevationLayerSpec } = {
 	[ElevationLayer.Popover] = { start = 4, finish = 99, step = 1 },
-	[ElevationLayer.Drawer] = { start = 100, finish = 199, step = 10 },
-	[ElevationLayer.Sheet] = { start = 200, finish = 299, step = 10 },
-	[ElevationLayer.Dialog] = { start = 300, finish = 399, step = 10 },
-	[ElevationLayer.Notification] = { start = 400, finish = 499, step = 1 },
-	--* FoundationFloatingElevationLayer is off: Floating sits above Notification until it moves below Drawer.
-	[ElevationLayer.Floating] = { start = 500, finish = 599, step = 10 },
+	--* Screen-anchored surfaces such as FloatingBanner sit below drawers, sheets and dialogs because they can open them.
+	[ElevationLayer.Floating] = { start = 100, finish = 199, step = 10 },
+	[ElevationLayer.Drawer] = { start = 200, finish = 299, step = 10 },
+	[ElevationLayer.Sheet] = { start = 300, finish = 399, step = 10 },
+	[ElevationLayer.Dialog] = { start = 400, finish = 499, step = 10 },
+	[ElevationLayer.Notification] = { start = 600, finish = 699, step = 1 },
 }
 
 local function getRelativeIndex(token: Token): number

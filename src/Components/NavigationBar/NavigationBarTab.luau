@@ -41,6 +41,8 @@ export type NavigationBarItem = {
 export type NavigationBarTabProps = {
 	item: () -> NavigationBarItem,
 	isActive: () -> boolean,
+	hasLabel: () -> boolean,
+	isCapsule: boolean,
 	onActivated: (id: ItemId) -> (),
 	LayoutOrder: Value<number>,
 	testId: string,
@@ -60,10 +62,11 @@ local function getIconKind(item: NavigationBarItem): IconKind?
 	return nil
 end
 
---- One tab of NavigationBar: an icon or avatar with an optional indicator, over a label.
+--- One tab of NavigationBar: an icon or avatar with an optional indicator, over an optional label.
 local function NavigationBarTab(props: NavigationBarTabProps): GuiObject
 	local tokens = useTokens()
 	local item = props.item
+	local isCapsule = props.isCapsule
 	local testId = props.testId
 
 	local iconKind = Vide.derive(function()
@@ -148,14 +151,19 @@ local function NavigationBarTab(props: NavigationBarTabProps): GuiObject
 			end,
 			variant = StatusIndicatorVariant.Emphasis,
 			size = StatusIndicatorSize.Small,
-			mask = function(): ColorStyleValue
-				return tokens().Color.Common.NavigationBar :: ColorStyleValue
-			end,
+			mask = if not isCapsule
+				then function(): ColorStyleValue
+					return tokens().Color.Common.NavigationBar :: ColorStyleValue
+				end
+				else nil,
 			AnchorPoint = function()
 				return if hasValue() then Vector2.new(0, 0.5) else Vector2.new(0.5, 0.5)
 			end,
 			Position = function()
 				local size = tokens().Size
+				if isCapsule then
+					return if hasValue() then UDim2.new(1, -size.Size_100, 0, 0) else UDim2.fromScale(1, 0)
+				end
 				return if hasValue()
 					then UDim2.new(1, -size.Size_150, 0, size.Size_50)
 					else UDim2.new(1, -size.Size_50, 0, size.Size_50)
@@ -174,15 +182,18 @@ local function NavigationBarTab(props: NavigationBarTabProps): GuiObject
 	})
 	media.Name = "Media"
 
-	local label = Text({
-		LayoutOrder = 2,
-		Text = function()
-			return item().text
-		end,
-		tag = "size-full-0 auto-y text-caption-small text-align-x-center text-truncate-end content-emphasis",
-		testId = `{testId}--label`,
-	})
-	label.Name = "Label"
+	local label = Vide.show(props.hasLabel, function()
+		local text = Text({
+			LayoutOrder = 2,
+			Text = function()
+				return item().text
+			end,
+			tag = "size-full-0 auto-y text-caption-small text-align-x-center text-truncate-end content-emphasis",
+			testId = `{testId}--label`,
+		})
+		text.Name = "Label"
+		return text
+	end)
 
 	local function verticalPadding(): UDim
 		local padding = tokens().Padding
@@ -190,11 +201,22 @@ local function NavigationBarTab(props: NavigationBarTabProps): GuiObject
 	end
 
 	local content = View({
-		tag = "col align-x-center gap-xxsmall size-full-0 auto-y",
-		padding = {
-			top = verticalPadding,
-			bottom = verticalPadding,
-		},
+		tag = function()
+			local hasLabel = props.hasLabel()
+			return {
+				["col align-x-center"] = true,
+				["gap-xxsmall size-full-0 auto-y"] = not isCapsule,
+				["align-y-center"] = isCapsule,
+				["gap-xsmall size-full-1400"] = isCapsule and hasLabel,
+				["size-full-1200"] = isCapsule and not hasLabel,
+			}
+		end,
+		padding = if not isCapsule
+			then {
+				top = verticalPadding,
+				bottom = verticalPadding,
+			}
+			else nil,
 		testId = `{testId}--content`,
 		children = { media, label },
 	})

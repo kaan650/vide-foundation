@@ -29,7 +29,7 @@ type IconButtonVariantProps = {
 		radius: number,
 		style: ColorStyleValue,
 		padding: UDim,
-		stateLayer: StateLayer?,
+		stateLayer: StateLayer,
 	},
 	content: {
 		style: ColorStyleValue,

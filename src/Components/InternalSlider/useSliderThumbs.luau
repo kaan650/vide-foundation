@@ -1,5 +1,5 @@
-local calculateSliderStepValue = require("../Slider/calculateSliderStepValue")
-local calculateSliderValueFraction = require("../Slider/calculateSliderValueFraction")
+local calculateSliderStepValue = require("./calculateSliderStepValue")
+local calculateSliderValueFraction = require("./calculateSliderValueFraction")
 local getThumbOffset = require("./ThumbLayout/getThumbOffset")
 local toThumbFraction = require("./ThumbLayout/toThumbFraction")
 local toThumbTrackFraction = require("./ThumbLayout/toThumbTrackFraction")

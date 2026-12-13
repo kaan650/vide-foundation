@@ -14,6 +14,8 @@ local function getStatusIndicatorSize(tokens: Tokens, size: StatusIndicatorSize,
 		return tokens.Size.Size_250
 	elseif size == StatusIndicatorSize.Small then
 		return tokens.Size.Size_200
+	elseif size == StatusIndicatorSize.XXSmall then
+		return tokens.Size.Size_100
 	end
 	return tokens.Size.Size_150
 end

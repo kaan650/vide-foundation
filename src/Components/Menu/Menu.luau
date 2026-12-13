@@ -52,6 +52,10 @@ export type MenuProps = {
 	selectionGroup: (Value<boolean> | Types.SelectionGroup)?,
 	-- Receives the popover content frame when the menu opens, and nil when it closes.
 	ref: ((content: GuiObject?) -> ())?,
+	-- Studio plugins only. Retains hidden items after the first open to avoid mounting them again. Hidden items
+	-- retain instances and active effects. Submenus close with the menu. Defaults to false.
+	-- Unused: the plugin path is not ported.
+	keepMounted: Value<boolean>?,
 } & Types.CommonProps
 
 local defaultProps = {
@@ -67,6 +71,7 @@ local function Menu(menuProps: MenuProps): { any }
 	local props = withDefaults(menuProps, defaultProps)
 	local tokens = useTokens()
 
+	local keepMounted = props.keepMounted
 	local function buildMenu(hasMaxHeight: boolean): GuiObject
 		return BaseMenu.Root({
 			items = props.items,
@@ -76,6 +81,11 @@ local function Menu(menuProps: MenuProps): { any }
 			onActivated = props.onActivated,
 			onNestedLeafActivated = props.onPressedOutside,
 			radius = Radius.Medium,
+			isOpen = if keepMounted ~= nil
+				then function(): boolean?
+					return if Value.read(keepMounted) then Value.read(props.isOpen) else nil
+				end
+				else nil,
 		})
 	end
 
@@ -117,6 +127,7 @@ local function Menu(menuProps: MenuProps): { any }
 					ref = props.ref,
 					selection = props.selection,
 					selectionGroup = props.selectionGroup,
+					keepMounted = keepMounted,
 					children = function()
 						return named("Menu", rebuildOn(hasMaxHeight, buildMenu))
 					end,

@@ -1,5 +1,6 @@
 local Vide = require("../../Packages/Vide")
 
+local Backdrop = require("../Backdrop")
 local CloseAffordance = require("../CloseAffordance")
 local CloseAffordanceVariant = require("../../Enums/CloseAffordanceVariant")
 local Constants = require("../../Constants")
@@ -149,14 +150,6 @@ local function CenterSheet(centerSheetProps: CenterSheetProps)
 		return if value then UDim2.new(1, 0, 0, value) else nil
 	end
 
-	local function backdropStyle(): ColorStyleValue
-		local backdrop = tokens().Color.Common.Backdrop
-		return {
-			Color3 = backdrop.Color3,
-			Transparency = math.lerp(backdrop.Transparency, 1, backdropTransparency()),
-		}
-	end
-
 	--* While animating, SheetContainer is a CanvasGroup; React remounts it as a Frame afterwards. The sheet lives in
 	--* this Frame, moved between containers, so its content is not rebuilt (Foundation's stableContainer).
 	local stableContainer = create("Frame")({
@@ -296,15 +289,10 @@ local function CenterSheet(centerSheetProps: CenterSheetProps)
 		sheet.Parent = stableContainer
 		shadow.Parent = stableContainer
 
-		local backdrop = View({
-			Size = UDim2.fromScale(2, 2),
-			Position = UDim2.fromScale(-0.5, -0.5),
-			ZIndex = 1,
-			stateLayer = {
-				affordance = StateLayerAffordance.None,
-			},
-			backgroundStyle = backdropStyle,
+		local backdrop = Backdrop({
+			transparency = backdropTransparency,
 			onActivated = closeSheet,
+			ZIndex = 1,
 			testId = `{testId}--backdrop`,
 		})
 		backdrop.Name = "Backdrop"

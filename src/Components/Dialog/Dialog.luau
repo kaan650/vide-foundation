@@ -1,5 +1,6 @@
 local Vide = require("../../Packages/Vide")
 
+local Backdrop = require("../Backdrop")
 local CloseAffordance = require("../CloseAffordance")
 local Constants = require("../../Constants")
 local DialogProvider = require("./DialogProvider")
@@ -28,7 +29,6 @@ local withDefaults = require("../../Utility/withDefaults")
 
 type DialogSize = DialogSize.DialogSize
 type OnCloseCallbackReason = OnCloseCallbackReason.OnCloseCallbackReason
-type ColorStyleValue = Types.ColorStyleValue
 type Value<T> = Types.Value<T>
 
 export type DialogProps = {
@@ -308,25 +308,13 @@ local function Dialog(props: InternalProps): () -> any
 		return wrapper
 	end
 
-	local function Backdrop(): GuiObject
-		local backdrop = View({
-			tag = "position-center-center anchor-center-center",
-			Size = UDim2.fromScale(2, 2),
-			stateLayer = {
-				affordance = StateLayerAffordance.None,
-			},
+	local function DialogBackdrop(): GuiObject
+		local backdrop = Backdrop({
+			transparency = function()
+				return if reducedMotion() then 0 else backdropTransparency()
+			end,
 			onActivated = function()
 				requestClose(OnCloseCallbackReason.BackdropClick :: OnCloseCallbackReason)
-			end,
-			backgroundStyle = function(): ColorStyleValue
-				local style = variants().backdrop.backgroundStyle
-				if reducedMotion() then
-					return style
-				end
-				return {
-					Color3 = style.Color3,
-					Transparency = math.lerp(style.Transparency :: number, 1, backdropTransparency()),
-				}
 			end,
 			ZIndex = 2,
 			testId = `{props.testId}--backdrop`,
@@ -351,7 +339,7 @@ local function Dialog(props: InternalProps): () -> any
 			children = {
 				Vide.show(function()
 					return Value.read(props.hasBackdrop) == true
-				end, Backdrop),
+				end, DialogBackdrop),
 				named("DialogContentWrapper", wrapper),
 			},
 		})

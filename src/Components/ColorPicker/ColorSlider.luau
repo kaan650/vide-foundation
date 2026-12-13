@@ -14,7 +14,7 @@ local withCommonProps = require("../../Utility/withCommonProps")
 type ColorSliderType = ColorSliderType.ColorSliderType
 type ColorStyleValue = Types.ColorStyleValue
 
-export type ColorSliderProps = {
+type ColorSliderProps = {
 	sliderType: ColorSliderType?,
 	value: () -> number,
 	onValueChanged: ((newValue: number) -> ())?,

@@ -7,8 +7,8 @@ type ControlState = ControlState.ControlState
 local InputMode = require("../../Utility/Input/InputMode")
 type InputMode = InputMode.InputMode
 
-local getSelectionEntryDirection = require("../Slider/getSelectionEntryDirection")
-local useSliderCaptureKeys = require("../Slider/useSliderCaptureKeys")
+local getSelectionEntryDirection = require("./getSelectionEntryDirection")
+local useSliderCaptureKeys = require("./useSliderCaptureKeys")
 
 local useSliderDirectionalInput = require("./useSliderDirectionalInput")
 local useSliderThumbs = require("./useSliderThumbs")

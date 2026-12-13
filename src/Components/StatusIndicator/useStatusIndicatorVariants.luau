@@ -20,6 +20,7 @@ type Tokens = Tokens.Tokens
 local VariantsContext = require("../../Providers/Style/VariantsContext")
 
 local Constants = require("../../Constants")
+local getStatusIndicatorMaskWidth = require("./getStatusIndicatorMaskWidth")
 local getStatusIndicatorSize = require("./getStatusIndicatorSize")
 
 export type StatusIndicatorVariantProps = {
@@ -44,7 +45,7 @@ local function variantsFactory(tokens: Tokens)
 			font = BuilderSansSemiBold,
 			typography = tokens.Typography.LabelSmall,
 		},
-		stroke = { Thickness = tokens.Stroke.Thicker },
+		stroke = { Thickness = getStatusIndicatorMaskWidth(tokens) },
 	}
 
 	local variants: { [StatusIndicatorVariant]: VariantProps } = {
@@ -115,6 +116,7 @@ local function variantsFactory(tokens: Tokens)
 		}
 	end
 	local sizes: { [StatusIndicatorSize]: VariantProps } = {
+		[StatusIndicatorSize.XXSmall] = sizeVariant(StatusIndicatorSize.XXSmall),
 		[StatusIndicatorSize.XSmall] = sizeVariant(StatusIndicatorSize.XSmall),
 		[StatusIndicatorSize.Small] = sizeVariant(StatusIndicatorSize.Small),
 		[StatusIndicatorSize.Medium] = sizeVariant(StatusIndicatorSize.Medium),
@@ -130,6 +132,7 @@ local function variantsFactory(tokens: Tokens)
 		content = { typography = tokens.Typography.LabelMedium },
 	}
 	local numericSizes: { [StatusIndicatorSize]: VariantProps } = {
+		[StatusIndicatorSize.XXSmall] = numericDefault,
 		[StatusIndicatorSize.XSmall] = numericDefault,
 		[StatusIndicatorSize.Small] = numericDefault,
 		[StatusIndicatorSize.Medium] = numericDefault,
@@ -153,7 +156,7 @@ return function(
 	hasValue: boolean,
 	shape: StatusIndicatorShape,
 	size: StatusIndicatorSize,
-	mask: Types.ColorStyle?
+	mask: Types.Value<ColorStyleValue?>?
 ): StatusIndicatorVariantProps
 	devAssert(
 		variant ~= StatusIndicatorVariant.Contrast_Experiment,

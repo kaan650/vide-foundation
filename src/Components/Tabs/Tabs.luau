@@ -170,13 +170,7 @@ local function Tabs(tabsProps: TabsProps): GuiObject
 		onAbsoluteSizeChanged = function(rbx: GuiObject)
 			tabListWidth(rbx.AbsoluteSize.X)
 		end,
-		tag = function()
-			local currentSize = size()
-			return {
-				["row flex-y-fill auto-xy"] = true,
-				["gap-large"] = not isFill() and (currentSize == InputSize.Small or currentSize == InputSize.XSmall),
-			}
-		end,
+		tag = "row flex-y-fill auto-xy",
 		testId = `{testId}--list`,
 		children = {
 			Value.bindProperty("Size", function()

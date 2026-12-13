@@ -15,20 +15,26 @@ local VariantsContext = require("../../Providers/Style/VariantsContext")
 local Types = require("../Types")
 type ColorStyleValue = Types.ColorStyleValue
 
+export type SliderBarVariant = {
+	tag: string,
+	height: number,
+}
+
+export type SliderFillVariant = {
+	tag: string,
+}
+
+export type SliderKnobVariant = {
+	style: ColorStyleValue,
+	dragStyle: ColorStyleValue,
+	stroke: Types.Stroke?,
+	hasShadow: boolean?,
+}
+
 type SliderVariantProps = {
-	bar: {
-		tag: string,
-		height: number,
-	},
-	fill: {
-		tag: string,
-	},
-	knob: {
-		style: ColorStyleValue,
-		dragStyle: ColorStyleValue,
-		stroke: Types.Stroke?,
-		hasShadow: boolean?,
-	},
+	bar: SliderBarVariant,
+	fill: SliderFillVariant,
+	knob: SliderKnobVariant,
 }
 
 local function variantsFactory(tokens: Tokens)

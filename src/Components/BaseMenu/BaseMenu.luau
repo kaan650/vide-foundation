@@ -46,6 +46,8 @@ export type BaseMenuProps<Item = BaseMenuItem> = {
 	radius: Value<Radius?>?,
 	-- Receives the scrolling frame when the menu is scrollable (`maxHeight` set).
 	scrollingFrameRef: ((ScrollingFrame) -> ())?,
+	-- Closes submenus while false. Omit for menus that stay visible.
+	isOpen: Value<boolean?>?,
 } & Types.CommonProps
 
 local defaultProps = {
@@ -73,6 +75,18 @@ local function BaseMenu(baseMenuProps: BaseMenuProps): GuiObject
 	Vide.cleanup(task.delay(0, function()
 		isVisible(true)
 	end))
+
+	--* A menu kept mounted while closed clears its submenus, so they don't come back when it reopens.
+	--! The path is read untracked: an effect that tracks a source and writes it from its own body errors in Vide.
+	Vide.effect(function()
+		if Value.read(props.isOpen) == false then
+			Vide.untrack(function()
+				if #submenuHover.openPath() > 0 then
+					submenuHover.reset()
+				end
+			end)
+		end
+	end)
 
 	local function width(): UDim?
 		return Value.read(props.width)

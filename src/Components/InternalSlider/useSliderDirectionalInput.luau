@@ -4,11 +4,11 @@ local Services = require("../../Utility/Wrappers/Services")
 local Types = require("../Types")
 local Value = require("../../Utility/Value")
 
-local SliderStepDirection = require("../Slider/SliderStepDirection")
+local SliderStepDirection = require("./SliderStepDirection")
 type SliderStepDirection = SliderStepDirection.SliderStepDirection
 
-local calculateAdjacentStepValue = require("../Slider/calculateAdjacentStepValue")
-local constants = require("../Slider/constants")
+local calculateAdjacentStepValue = require("./calculateAdjacentStepValue")
+local constants = require("./constants")
 
 type Value<T> = Types.Value<T>
 

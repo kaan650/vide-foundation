@@ -3,15 +3,19 @@ local Vide = require("../../Packages/Vide")
 local BuilderIcons = require("../../Packages/BuilderIcons")
 local ButtonVariant = require("../../Enums/ButtonVariant")
 local Constants = require("../../Constants")
+local ControlState = require("../../Enums/ControlState")
 local FillBehavior = require("../../Enums/FillBehavior")
+local IconButtonIndicator = require("./IconButtonIndicator")
 local IconSize = require("../../Enums/IconSize")
 local Image = require("../Image")
 local InputSize = require("../../Enums/InputSize")
 local PresentationContext = require("../../Providers/Style/PresentationContext")
+local StateLayerMode = require("../../Enums/StateLayerMode")
 local Text = require("../Text")
 local Types = require("../Types")
 local Value = require("../../Utility/Value")
 local View = require("../View")
+local devAssert = require("../../Utility/devAssert")
 local getIconScale = require("../../Utility/getIconScale")
 local iconMigrationUtils = require("../../Utility/iconMigrationUtils")
 local isBuilderIcon = require("../../Utility/isBuilderIcon")
@@ -23,9 +27,11 @@ local withCommonProps = require("../../Utility/withCommonProps")
 local withDefaults = require("../../Utility/withDefaults")
 
 type IconVariant = BuilderIcons.IconVariant
+type ControlState = ControlState.ControlState
 type FillBehavior = FillBehavior.FillBehavior
 type IconSize = IconSize.IconSize
 type InputSize = InputSize.InputSize
+type StateLayerMode = StateLayerMode.StateLayerMode
 type ColorStyleValue = Types.ColorStyleValue
 type Value<T> = Types.Value<T>
 
@@ -37,6 +43,8 @@ type SupportedIconButtonVariant =
 	| typeof(ButtonVariant.Utility)
 	| typeof(ButtonVariant.OverMedia)
 	| typeof(ButtonVariant.Alert)
+
+export type IconButtonIndicator = IconButtonIndicator.IconButtonIndicator
 
 export type IconButtonIcon = string | {
 	name: string,
@@ -56,6 +64,10 @@ export type IconButtonProps = {
 	fillBehavior: Value<FillBehavior?>?,
 	variant: Value<SupportedIconButtonVariant>?,
 	icon: Value<IconButtonIcon>,
+	-- Dot or count overlaid on the icon, positioned and sized from the button's size and shape. Hidden while
+	-- `isDisabled` is true. Square buttons only: not supported with `width` or `fillBehavior = Fill`. Omit for no
+	-- indicator.
+	indicator: Value<IconButtonIndicator?>?,
 } & Types.SelectionProps & Types.CommonProps
 
 local defaultProps = {
@@ -101,6 +113,34 @@ local function IconButton(iconButtonProps: IconButtonProps): GuiObject | () -> G
 
 	local function contentStyle(): ColorStyleValue
 		return variantProps().content.style
+	end
+
+	local function stateLayerMode(): StateLayerMode?
+		return Value.read(variantProps().container.stateLayer.mode)
+	end
+
+	local function sizeX(): UDim
+		local containerSize: UDim2 = variantProps().container.size
+		local fillBehavior: FillBehavior? = Value.read(props.fillBehavior)
+		local width: UDim = Value.read(props.width)
+		return if fillBehavior == FillBehavior.Fill
+			then UDim.new(1, 0)
+			elseif width.Scale ~= 0 or width.Offset ~= 0 then width
+			else containerSize.X
+	end
+
+	local indicator = props.indicator
+	local controlState = Vide.source(ControlState.Initialize :: ControlState)
+	if indicator ~= nil then
+		Vide.effect(function()
+			local fillBehavior: FillBehavior? = Value.read(props.fillBehavior)
+			local width: UDim = Value.read(props.width)
+			devAssert(
+				Value.read(indicator) == nil
+					or not (fillBehavior == FillBehavior.Fill or width.Scale ~= 0 or width.Offset ~= 0),
+				"IconButton: indicator is only supported on square buttons; remove width and fillBehavior = Fill."
+			)
+		end)
 	end
 
 	local iconKind = Vide.derive(function(): IconKind
@@ -165,20 +205,52 @@ local function IconButton(iconButtonProps: IconButtonProps): GuiObject | () -> G
 		return instance
 	end
 
+	--* A disabled button carries no signal; the disabled CanvasGroup would also clip the indicator's overhang.
+	local function indicatorView(isDisabled: boolean?): any
+		if indicator == nil or isDisabled then
+			return nil
+		end
+		return Vide.show(function(): IconButtonIndicator?
+			return Value.read(indicator)
+		end, function(current: () -> IconButtonIndicator)
+			local view = IconButtonIndicator({
+				indicator = current,
+				buttonSize = function(): InputSize
+					return size() :: InputSize
+				end,
+				buttonVariant = function()
+					return Value.read(props.variant)
+				end,
+				isCircular = function(): boolean
+					return Value.read(props.isCircular)
+				end,
+				buttonHalfSize = function(): number
+					return variantProps().container.size.Y.Offset / 2
+				end,
+				buttonRadius = function(): number
+					return radius().Offset
+				end,
+				controlState = controlState,
+				stateLayerMode = stateLayerMode,
+				testId = testId,
+			})
+			view.Name = "Indicator"
+			return view
+		end)
+	end
+
 	local function build(isDisabled: boolean?): GuiObject
 		return View(withCommonProps(props, {
 			onActivated = function()
 				props.onActivated()
 			end,
+			onStateChanged = if indicator ~= nil
+				then function(state: ControlState)
+					controlState(state)
+				end
+				else nil,
 			Size = function()
-				local containerSize: UDim2 = variantProps().container.size
-				local fillBehavior: FillBehavior? = Value.read(props.fillBehavior)
-				local width: UDim = Value.read(props.width)
-				local sizeX = if fillBehavior == FillBehavior.Fill
-					then UDim.new(1, 0)
-					elseif width.Scale ~= 0 or width.Offset ~= 0 then width
-					else containerSize.X
-				return UDim2.new(sizeX, UDim.new(0, containerSize.Y.Offset))
+				return UDim2.new(sizeX(), UDim.new(0, variantProps().container.size.Y.Offset))
 			end,
 			flexItem = function(): Types.FlexItem?
 				local fillBehavior: FillBehavior? = Value.read(props.fillBehavior)
@@ -200,10 +272,7 @@ local function IconButton(iconButtonProps: IconButtonProps): GuiObject | () -> G
 			},
 			isDisabled = isDisabled,
 			stateLayer = {
-				mode = function()
-					local stateLayer = variantProps().container.stateLayer
-					return if stateLayer then Value.read(stateLayer.mode) else nil
-				end,
+				mode = stateLayerMode,
 			},
 			padding = function()
 				return variantProps().container.padding
@@ -223,15 +292,18 @@ local function IconButton(iconButtonProps: IconButtonProps): GuiObject | () -> G
 				}
 			end,
 			GroupTransparency = if isDisabled then Constants.DISABLED_TRANSPARENCY else nil,
-			children = Vide.switch(iconKind)({
-				builder = function()
-					return glyph("builder")
-				end,
-				migrated = function()
-					return glyph("migrated")
-				end,
-				image = image,
-			}),
+			children = {
+				Vide.switch(iconKind)({
+					builder = function()
+						return glyph("builder")
+					end,
+					migrated = function()
+						return glyph("migrated")
+					end,
+					image = image,
+				}),
+				indicatorView(isDisabled),
+			},
 		}) :: any)
 	end
 

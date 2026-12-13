@@ -76,10 +76,14 @@ local ChipVariant = require("@self/Enums/ChipVariant")
 export type ChipVariant = ChipVariant.ChipVariant
 local ColorMode = require("@self/Enums/ColorMode")
 export type ColorMode = ColorMode.ColorMode
+local ColorSliderType = require("@self/Enums/ColorSliderType")
+export type ColorSliderType = ColorSliderType.ColorSliderType
 local ControlState = require("@self/Enums/ControlState")
 export type ControlState = ControlState.ControlState
 local CursorType = require("@self/Enums/CursorType")
 export type CursorType = CursorType.CursorType
+local DataSliderAccessoryPlacement = require("@self/Enums/DataSliderAccessoryPlacement")
+export type DataSliderAccessoryPlacement = DataSliderAccessoryPlacement.DataSliderAccessoryPlacement
 local DateTimePickerVariant = require("@self/Enums/DateTimePickerVariant")
 export type DateTimePickerVariant = DateTimePickerVariant.DateTimePickerVariant
 local Device = require("@self/Enums/Device")
@@ -92,6 +96,8 @@ local FillBehavior = require("@self/Enums/FillBehavior")
 export type FillBehavior = FillBehavior.FillBehavior
 local FontName = require("@self/Enums/FontName")
 export type FontName = FontName.FontName
+local IconButtonIndicatorType = require("@self/Enums/IconButtonIndicatorType")
+export type IconButtonIndicatorType = IconButtonIndicatorType.IconButtonIndicatorType
 local IconPosition = require("@self/Enums/IconPosition")
 export type IconPosition = IconPosition.IconPosition
 local IconSize = require("@self/Enums/IconSize")
@@ -243,6 +249,10 @@ local NavigationDrawer = require("@self/Components/NavigationDrawer")
 export type NavigationDrawerProps = NavigationDrawer.NavigationDrawerProps
 export type NavigationBarItem = NavigationBar.NavigationBarItem
 
+local NavigationRail = require("@self/Components/NavigationRail")
+export type NavigationRailProps = NavigationRail.NavigationRailProps
+export type NavigationRailItem = NavigationRail.NavigationRailItem
+
 local Shortcut = require("@self/Components/Shortcut")
 export type ShortcutProps = Shortcut.ShortcutProps
 export type ShortcutKey = Shortcut.ShortcutKey
@@ -322,6 +332,13 @@ export type CoachmarkSteps = Coachmark.CoachmarkSteps
 local ColorPicker = require("@self/Components/ColorPicker")
 export type ColorPickerProps = ColorPicker.ColorPickerProps
 
+local ColorSlider = require("@self/Components/ColorSlider")
+export type ColorSliderProps = ColorSlider.ColorSliderProps
+
+local DataSlider = require("@self/Components/DataSlider")
+export type DataSliderProps = DataSlider.DataSliderProps
+export type DataSliderAccessory = DataSlider.DataSliderAccessory
+
 local DateTimePicker = require("@self/Components/DateTimePicker")
 export type DateTimePickerProps = DateTimePicker.DateTimePickerProps
 
@@ -371,6 +388,7 @@ export type IconProps = Icon.IconProps
 
 local IconButton = require("@self/Components/IconButton")
 export type IconButtonProps = IconButton.IconButtonProps
+export type IconButtonIndicator = IconButton.IconButtonIndicator
 
 local Image = require("@self/Components/Image")
 export type ImageProps = Image.ImageProps
@@ -452,9 +470,11 @@ export type SkeletonProps = Skeleton.SkeletonProps
 local Slider = require("@self/Components/Slider")
 export type SliderProps = Slider.SliderProps
 
-local Snackbar = require("@self/Components/Snackbar")
-export type SnackbarProps = Snackbar.SnackbarProps
-export type SnackbarAction = Snackbar.SnackbarAction
+local Snackbar_DEPRECATED = require("@self/Components/Snackbar_DEPRECATED")
+export type SnackbarProps_DEPRECATED = Snackbar_DEPRECATED.SnackbarProps_DEPRECATED
+export type SnackbarAction_DEPRECATED = Snackbar_DEPRECATED.SnackbarAction_DEPRECATED
+export type SnackbarProps = SnackbarProps_DEPRECATED
+export type SnackbarAction = SnackbarAction_DEPRECATED
 
 local StatusBadge = require("@self/Components/StatusBadge")
 export type StatusBadgeProps = StatusBadge.StatusBadgeProps
@@ -508,6 +528,8 @@ return {
 	ChipGroup = ChipGroup,
 	Coachmark = Coachmark,
 	ColorPicker = ColorPicker,
+	ColorSlider = ColorSlider,
+	DataSlider = DataSlider,
 	DateTimePicker = DateTimePicker,
 	Dialog = Dialog,
 	Divider = Divider,
@@ -535,6 +557,7 @@ return {
 	Metadata = Metadata,
 	NavigationBar = NavigationBar,
 	NavigationDrawer = NavigationDrawer,
+	NavigationRail = NavigationRail,
 	NumberInput = NumberInput,
 	OptionSelectorGroup = OptionSelectorGroup,
 	Pagination = Pagination,
@@ -549,7 +572,7 @@ return {
 	Shortcut = Shortcut,
 	Skeleton = Skeleton,
 	Slider = Slider,
-	Snackbar = Snackbar,
+	Snackbar_DEPRECATED = Snackbar_DEPRECATED,
 	StatusBadge = StatusBadge,
 	StatusIndicator = StatusIndicator,
 	Stepper = Stepper,
@@ -624,7 +647,9 @@ return {
 		ChipSize = ChipSize,
 		ChipVariant = ChipVariant,
 		ColorMode = ColorMode,
+		ColorSliderType = ColorSliderType,
 		CursorType = CursorType,
+		DataSliderAccessoryPlacement = DataSliderAccessoryPlacement,
 		DateTimePickerVariant = DateTimePickerVariant,
 		Device = Device,
 		DialogSize = DialogSize,
@@ -633,6 +658,7 @@ return {
 		DividerVariant = DividerVariant,
 		FillBehavior = FillBehavior,
 		FontName = FontName,
+		IconButtonIndicatorType = IconButtonIndicatorType,
 		IconName = BuilderIcons.Icon,
 		IconPosition = IconPosition,
 		IconSize = IconSize,
